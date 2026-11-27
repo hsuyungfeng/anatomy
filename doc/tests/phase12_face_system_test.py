@@ -226,7 +226,7 @@ def test_aesthetic_multi_select_batch_and_totalizer(browser: Browser, base_url: 
                 createdAt: new Date().toISOString()
             });
             localStorage.setItem('medicalRecords', JSON.stringify(records));
-            window.app.renderAllRecords();
+            window.app.loadAndDisplayRecords();
             window.app.refreshFaceMapRecords();
         }""")
         legacy_rec = page.evaluate("() => window.app.recordManager.getAnnotationById('legacy-face-1')")

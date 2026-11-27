@@ -52,13 +52,25 @@ defineAppMethods({
         updatedAt: operationData.timestamp
       };
 
-      // 保存到記錄管理器
+      const isEditing = Boolean(this.editingAnnotationId);
+
+      // 保存或更新到記錄管理器
       if (this.recordManager) {
-        this.recordManager.addAnnotation('body', annotation);
+        if (isEditing) {
+          this.recordManager.updateAnnotation(this.editingAnnotationId, {
+            side: regionSide,
+            operationType: operationData.operationType,
+            description: operationData.description,
+            notes: operationData.notes,
+            updatedAt: new Date().toISOString()
+          });
+        } else {
+          this.recordManager.addAnnotation('body', annotation);
+        }
       }
 
-      // 添加視覺標註到圖像
-      if (this.annotator) {
+      // 添加視覺標註到圖像（僅新增時）
+      if (!isEditing && this.annotator) {
         const system = this.anatomicalSystems.systems.find(s => s.id === 'body');
         this.annotator.addAnnotation({
           ...annotation,
@@ -72,9 +84,19 @@ defineAppMethods({
         this.refreshBodyMapRecords();
       }
       await this.loadAndDisplayRecords();
+      if (this.recordStatistics) {
+        this.recordStatistics.updateDisplay();
+      }
+      if (typeof this.notifyHostChange === 'function') {
+        this.notifyHostChange();
+      }
 
       // 顯示成功提示
-      showNotification(window.I18N ? window.I18N.t('notify.bodySaveSuccess') : '身體系統操作記錄已成功保存', 'success');
+      if (isEditing) {
+        showNotification(window.I18N ? window.I18N.t('notify.updateSuccess') : '病歷記錄已更新', 'success');
+      } else {
+        showNotification(window.I18N ? window.I18N.t('notify.bodySaveSuccess') : '身體系統操作記錄已成功保存', 'success');
+      }
 
     } catch (error) {
       console.error('[saveBodyOperation] 保存失敗:', error);

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anatomy-v22';
+const CACHE_NAME = 'anatomy-v35';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -15,7 +15,7 @@ const ASSETS_TO_CACHE = [
   '/assets/scripts/image-annotator.js',
   '/assets/scripts/disease-form.js',
   '/assets/scripts/body-operation-form.js',
-  '/assets/scripts/ocr-handler.js',
+  '/assets/scripts/face-procedure-form.js',
   '/assets/scripts/disease-data-migration.js',
   '/assets/scripts/record-manager.js',
   '/assets/scripts/record-statistics.js',
@@ -23,14 +23,19 @@ const ASSETS_TO_CACHE = [
   '/assets/scripts/odontogram.js',
   '/assets/scripts/svg-viewport.js',
   '/assets/scripts/anatomy-mapping.js',
+  '/assets/scripts/clinical-bridge.js',
+  '/assets/scripts/education-mode.js',
   '/assets/scripts/eye-diagram.js',
   '/assets/scripts/body-map.js',
+  '/assets/scripts/face-map.js',
   '/assets/scripts/app/app-core.js',
   '/assets/scripts/app/app-eye.js',
   '/assets/scripts/app/app-tooth.js',
   '/assets/scripts/app/app-body.js',
+  '/assets/scripts/app/app-face.js',
   '/assets/scripts/app/app-modal.js',
   '/assets/scripts/app/app-records.js',
+  '/assets/scripts/app/app-clinical-edu.js',
   '/assets/scripts/main.js',
   '/data/anatomical-systems.json',
   '/data/body-coordinates.json',
@@ -43,7 +48,6 @@ const ASSETS_TO_CACHE = [
   '/data/eye-label-mappings.json',
   '/data/tooth-numbering.json',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
-  'https://cdn.jsdelivr.net/npm/tesseract.js@6',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js'
 ];
 

@@ -15,6 +15,7 @@ class DiseaseForm {
     this.currentLanguage = (window.I18N && window.I18N.lang()) || (document.documentElement.lang === 'en' ? 'en' : 'zh');
     this.systemId = options.systemId || 'teeth'; // 預設系統 ID
     this.diseases = []; // 存儲當前系統的疾病列表
+    this.selectedSurfaces = [];
 
     // 初始化時先加載疾病，然後渲染（非同步，不阻塞）
     if (this.container) {
@@ -99,6 +100,54 @@ class DiseaseForm {
     // 疾病分類
     html += '<div class="disease-form__categories">';
 
+    // 臨床快捷範本 Chips（含自訂範本新增與刪除）
+    const presets = (window.ClinicalBridge && typeof window.ClinicalBridge.getPresets === 'function')
+      ? window.ClinicalBridge.getPresets(this.systemId)
+      : [];
+    const presetTitle = window.I18N ? window.I18N.t('form.quickPresets') : (isEn ? 'Clinical Quick Presets' : '臨床快捷範本');
+    const savePresetLabel = window.I18N ? window.I18N.t('form.saveAsPreset') : (isEn ? '+ Save Preset' : '＋ 存為範本');
+    html += `
+      <div class="clinical-presets">
+        <div class="clinical-presets__header">
+          <div class="clinical-presets__label">${escapeHtml(presetTitle)}</div>
+          <button type="button" class="preset-add-btn" id="disease-save-preset-btn">${escapeHtml(savePresetLabel)}</button>
+        </div>
+        <div class="clinical-presets__list" id="disease-presets-list">
+          ${presets.map(p => `
+            <span class="preset-chip-wrap">
+              <button type="button" class="preset-chip" data-preset-id="${escapeHtml(p.id)}">
+                ${escapeHtml(isEn ? (p.labelEn || p.labelZh) : (p.labelZh || p.labelEn))}
+              </button>
+              ${p.isCustom ? `<button type="button" class="preset-del-btn" data-delete-preset-id="${escapeHtml(p.id)}" aria-label="Delete preset">×</button>` : ''}
+            </span>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    // 牙齒系統專用：受影響牙面（M/O/D/B/L/I）快選
+    if (this.systemId === 'teeth') {
+      const surfaceLabel = window.I18N ? window.I18N.t('form.toothSurfaces') : (isEn ? 'Affected Surfaces (Optional)' : '受影響牙面（可選）');
+      const surfaces = [
+        { code: 'M', title: isEn ? 'Mesial' : '近心面 (M)' },
+        { code: 'O', title: isEn ? 'Occlusal' : '咬合面 (O)' },
+        { code: 'D', title: isEn ? 'Distal' : '遠心面 (D)' },
+        { code: 'B', title: isEn ? 'Buccal' : '頰側面 (B)' },
+        { code: 'L', title: isEn ? 'Lingual' : '舌側面 (L)' },
+        { code: 'I', title: isEn ? 'Incisal' : '切端 (I)' }
+      ];
+      html += `
+        <div class="tooth-surface-selector">
+          <div class="tooth-surface-selector__label">${escapeHtml(surfaceLabel)}</div>
+          <div class="tooth-surface-selector__buttons">
+            ${surfaces.map(s => `
+              <button type="button" class="surface-btn" data-surface="${s.code}" title="${escapeHtml(s.title)}" aria-pressed="false">${s.code}</button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
     if (this.diseases && this.diseases.length > 0) {
       html += this.renderDiseaseList();
     } else {
@@ -144,6 +193,7 @@ class DiseaseForm {
 
     this.diseases.forEach((disease) => {
       const displayName = isEn ? (disease.nameEn || disease.name) : disease.name;
+      const icdBadge = disease.icd10 ? `<span class="icd10-badge">${escapeHtml(disease.icd10)}</span>` : '';
       html += `
         <div class="disease-item">
           <input
@@ -153,9 +203,9 @@ class DiseaseForm {
             value="${escapeHtml(disease.id)}"
             data-name="${escapeHtml(disease.name)}"
             data-name-en="${escapeHtml(disease.nameEn || '')}"
-            data-icd10="${escapeHtml(disease.icd10 || disease.id)}">
+            data-icd10="${escapeHtml(disease.icd10 || '')}">
           <label for="disease-${escapeHtml(disease.id)}">
-            ${escapeHtml(displayName)}
+            ${escapeHtml(displayName)} ${icdBadge}
           </label>
         </div>
       `;
@@ -221,6 +271,69 @@ class DiseaseForm {
       checkbox.addEventListener('change', (e) => this.handleCheckboxChange(e));
     });
 
+    // 牙面按鈕
+    $$('.surface-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const code = btn.dataset.surface;
+        const active = btn.classList.toggle('active');
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        if (active) {
+          if (!this.selectedSurfaces.includes(code)) this.selectedSurfaces.push(code);
+        } else {
+          this.selectedSurfaces = this.selectedSurfaces.filter(s => s !== code);
+        }
+      });
+    });
+
+    // 臨床快捷範本：套用、新增、刪除
+    $$('.preset-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        this.applyPreset(chip.dataset.presetId);
+      });
+    });
+
+    $$('.preset-del-btn').forEach(delBtn => {
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pid = delBtn.dataset.deletePresetId;
+        if (window.ClinicalBridge && window.ClinicalBridge.deleteCustomPreset(this.systemId, pid)) {
+          const current = this.getFormData();
+          this.render().then(() => this.setFormData(current));
+          if (typeof showNotification === 'function') {
+            showNotification(window.I18N ? window.I18N.t('notify.presetDeleted') : '已刪除自訂範本', 'info');
+          }
+        }
+      });
+    });
+
+    const savePresetBtn = $('#disease-save-preset-btn');
+    if (savePresetBtn) {
+      savePresetBtn.addEventListener('click', () => {
+        const data = this.getFormData();
+        if (!data.diseases || data.diseases.length === 0) {
+          if (typeof showNotification === 'function') {
+            showNotification(window.I18N ? window.I18N.t('notify.presetEmpty') : '請先勾選疾病或填寫內容再存為範本', 'warning');
+          }
+          return;
+        }
+        const promptMsg = window.I18N ? window.I18N.t('form.presetNamePrompt') : '輸入新快捷範本名稱：';
+        const name = window.prompt(promptMsg, data.diseases.map(d => d.name).join('＋'));
+        if (!name || !name.trim()) return;
+        window.ClinicalBridge.addCustomPreset(this.systemId, {
+          labelZh: name.trim(),
+          labelEn: name.trim(),
+          diseaseIds: data.diseases.map(d => d.id),
+          surfaces: data.toothSurfaces || [],
+          notesZh: data.treatmentNotes || '',
+          notesEn: data.treatmentNotes || ''
+        });
+        this.render().then(() => this.setFormData(data));
+        if (typeof showNotification === 'function') {
+          showNotification(window.I18N ? window.I18N.t('notify.presetSaved', { name: name.trim() }) : `已新增範本：${name.trim()}`, 'success');
+        }
+      });
+    }
+
     // 治療摘要文本框
     const notesInput = $('#treatment-notes');
     if (notesInput) {
@@ -234,6 +347,31 @@ class DiseaseForm {
   }
 
   /**
+   * 套用臨床快捷範本
+   * @param {string} presetId
+   */
+  applyPreset(presetId) {
+    const presets = (window.ClinicalBridge && typeof window.ClinicalBridge.getPresets === 'function')
+      ? window.ClinicalBridge.getPresets(this.systemId)
+      : [];
+    const preset = presets.find(p => p.id === presetId);
+    if (!preset) return;
+
+    const isEn = this.currentLanguage === 'en';
+    this.setFormData({
+      diseases: (preset.diseaseIds || []).map(id => ({ id })),
+      toothSurfaces: preset.surfaces || [],
+      treatmentNotes: isEn ? (preset.notesEn || preset.notesZh || '') : (preset.notesZh || '')
+    });
+
+    if (typeof showNotification === 'function') {
+      const name = isEn ? (preset.labelEn || preset.labelZh) : (preset.labelZh || preset.labelEn);
+      const msg = window.I18N ? window.I18N.t('notify.presetApplied', { name }) : `已套用快捷範本：${name}`;
+      showNotification(msg, 'info');
+    }
+  }
+
+  /**
    * 處理複選框變化
    * @param {Event} e - 事件
    */
@@ -242,14 +380,17 @@ class DiseaseForm {
     const diseaseId = checkbox.value;
     const diseaseName = checkbox.dataset.name;
     const diseaseNameEn = checkbox.dataset.nameEn;
+    const diseaseIcd10 = checkbox.dataset.icd10 || '';
 
     if (checkbox.checked) {
       if (!this.selectedDiseases.find(d => d.id === diseaseId)) {
-        this.selectedDiseases.push({
+        const entry = {
           id: diseaseId,
           name: diseaseName,
           nameEn: diseaseNameEn
-        });
+        };
+        if (diseaseIcd10) entry.icd10 = diseaseIcd10;
+        this.selectedDiseases.push(entry);
       }
     } else {
       this.selectedDiseases = this.selectedDiseases.filter(d => d.id !== diseaseId);
@@ -263,6 +404,7 @@ class DiseaseForm {
   getFormData() {
     return {
       diseases: this.selectedDiseases,
+      toothSurfaces: [...this.selectedSurfaces],
       treatmentNotes: this.treatmentNotes
     };
   }
@@ -272,9 +414,14 @@ class DiseaseForm {
    */
   reset() {
     this.selectedDiseases = [];
+    this.selectedSurfaces = [];
     this.treatmentNotes = '';
 
     $$('.disease-checkbox').forEach(checkbox => checkbox.checked = false);
+    $$('.surface-btn').forEach(btn => {
+      btn.classList.remove('active');
+      btn.setAttribute('aria-pressed', 'false');
+    });
     const notesInput = $('#treatment-notes');
     if (notesInput) notesInput.value = '';
   }
@@ -293,6 +440,15 @@ class DiseaseForm {
           checkbox.checked = true;
           this.handleCheckboxChange({ target: checkbox });
         }
+      });
+    }
+
+    if (Array.isArray(data.toothSurfaces)) {
+      this.selectedSurfaces = [...data.toothSurfaces];
+      $$('.surface-btn').forEach(btn => {
+        const active = this.selectedSurfaces.includes(btn.dataset.surface);
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
     }
 

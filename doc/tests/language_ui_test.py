@@ -33,7 +33,7 @@ def test_icon_buttons_keep_icons(browser, base_url: str):
         for btn in ZOOM_BUTTONS:
             assert _icon_count(page, f"#{btn}") == 1, f"#{btn} 載入後應保有圖示，目前內容：{page.inner_html(f'#{btn}')!r}"
         assert _icon_count(page, "#export-csv-btn") == 1, "#export-csv-btn 載入後應保有圖示"
-        assert "匯出 CSV" in page.inner_text("#export-csv-btn")
+        assert "匯出 CSV" in (page.text_content("#export-csv-btn") or "")
     finally:
         context.close()
 
@@ -42,7 +42,7 @@ def test_language_switch_preserves_structure(browser, base_url: str):
     context, page = _open(browser, base_url)
     try:
         _switch(page, "en")
-        assert "Export CSV" in page.inner_text("#export-csv-btn"), "英文模式應顯示 Export CSV"
+        assert "Export CSV" in (page.text_content("#export-csv-btn") or ""), "英文模式應顯示 Export CSV"
         assert _icon_count(page, "#export-csv-btn") == 1, "英文模式下 #export-csv-btn 應保有圖示"
         label = page.inner_text('.system-tab[data-system="teeth"] .system-tab__label')
         assert label.strip() == "Teeth/Gums", f"系統分頁標籤應為 Teeth/Gums，目前：{label!r}"
@@ -51,7 +51,7 @@ def test_language_switch_preserves_structure(browser, base_url: str):
             assert _icon_count(page, f"#{btn}") == 1, f"英文模式下 #{btn} 應保有圖示"
 
         _switch(page, "zh")
-        assert "匯出 CSV" in page.inner_text("#export-csv-btn"), "切回中文應顯示 匯出 CSV"
+        assert "匯出 CSV" in (page.text_content("#export-csv-btn") or ""), "切回中文應顯示 匯出 CSV"
         assert _icon_count(page, "#export-csv-btn") == 1, "切回中文後 #export-csv-btn 應保有圖示"
         label = page.inner_text('.system-tab[data-system="teeth"] .system-tab__label')
         assert label.strip() == "牙齒系統", f"系統分頁標籤應為 牙齒系統，目前：{label!r}"

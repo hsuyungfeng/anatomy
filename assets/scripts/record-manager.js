@@ -13,6 +13,8 @@ class RecordManager {
     this.storageKey = 'medicalRecords';
     this.legacyBackupKey = 'anatomy-record-legacy-backup';
     this.storageKeyPrefix = options.storageKeyPrefix || 'anatomy-record';
+    this.encountersKey = 'anatomy-encounters';
+    this.currentEncounterId = 'default';
 
     this.init();
   }
@@ -42,8 +44,9 @@ class RecordManager {
       return recSys === sys;
     }
     if (sys === 'teeth') return !!(record.fdiNumber || record.universalNumber);
-    if (sys === 'eye')   return !!(record.structureId || (record.side && !record.fdiNumber)) && !record.bodyRegionId && !record.bodyPart && !record.operationType;
-    if (sys === 'body')  return !!(record.bodyRegionId || record.operationType || record.bodyPart);
+    if (sys === 'face')  return !!record.faceRegionId;
+    if (sys === 'eye')   return !!(record.structureId || (record.side && !record.fdiNumber)) && !record.bodyRegionId && !record.bodyPart && !record.faceRegionId && !record.operationType;
+    if (sys === 'body')  return !!(record.bodyRegionId || record.bodyPart || (record.operationType && !record.faceRegionId));
     return false;
   }
 
@@ -78,7 +81,8 @@ class RecordManager {
     if (anno.system) {
       return RecordManager.normalizeSystem(anno.system);
     }
-    // 依序用 matchesSystem 推斷，body 必須最先判斷避免被 eye 規則誤判
+    // 依序用 matchesSystem 推斷，face 與 body 優先判斷避免被 eye 規則誤判
+    if (RecordManager.matchesSystem(anno, 'face')) return 'face';
     if (RecordManager.matchesSystem(anno, 'body')) return 'body';
     if (RecordManager.matchesSystem(anno, 'eye')) return 'eye';
     if (RecordManager.matchesSystem(anno, 'teeth')) return 'teeth';
@@ -219,10 +223,97 @@ class RecordManager {
   }
 
   /**
-   * 獲取所有扁平標註記錄（複本）
+   * 取得匿名個案清單（Zero PHI：僅存匿名 ID 與標籤，未手動建立時不主動寫入 localStorage）
+   * @returns {Array<{id: string, label: string, createdAt?: string}>}
+   */
+  getEncounters() {
+    const defaultLabel = (typeof window !== 'undefined' && window.I18N)
+      ? window.I18N.t('encounter.default')
+      : '預設個案';
+    const base = [{ id: 'default', label: defaultLabel }];
+    try {
+      const raw = localStorage.getItem(this.encountersKey);
+      if (!raw) return base;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed) || parsed.length === 0) return base;
+      const hasDefault = parsed.some(e => e && e.id === 'default');
+      return hasDefault ? parsed.map(e => (e.id === 'default' ? { ...e, label: defaultLabel } : e)) : [...base, ...parsed];
+    } catch (e) {
+      return base;
+    }
+  }
+
+  /**
+   * 取得當前個案 ID
+   * @returns {string}
+   */
+  getCurrentEncounterId() {
+    return this.currentEncounterId || 'default';
+  }
+
+  /**
+   * 切換當前個案
+   * @param {string} encounterId
+   * @param {string} [label] - 若為外部傳入之新個案 ID，可附帶匿名標籤
+   */
+  setCurrentEncounter(encounterId, label = '') {
+    const safeId = (encounterId && String(encounterId).trim()) || 'default';
+    this.currentEncounterId = safeId;
+    if (safeId !== 'default') {
+      const list = this.getEncounters();
+      if (!list.some(e => e.id === safeId)) {
+        list.push({
+          id: safeId,
+          label: (label && String(label).trim()) || safeId,
+          createdAt: new Date().toISOString()
+        });
+        try {
+          localStorage.setItem(this.encountersKey, JSON.stringify(list));
+        } catch (err) {
+          console.error('[RecordManager] 儲存個案清單失敗:', err);
+        }
+      }
+    }
+    return safeId;
+  }
+
+  /**
+   * 建立新匿名看診個案並切換
+   * @param {string} label - 匿名標籤（例如：門診 #042）
+   * @param {string} [customId] - 選配自訂 ID
+   * @returns {{id: string, label: string, createdAt: string}}
+   */
+  createEncounter(label, customId = '') {
+    const id = (customId && String(customId).trim()) || `enc_${Date.now().toString(36)}`;
+    const cleanLabel = (label && String(label).trim()) || id;
+    const item = { id, label: cleanLabel, createdAt: new Date().toISOString() };
+    const list = this.getEncounters().filter(e => e.id !== id);
+    list.push(item);
+    try {
+      localStorage.setItem(this.encountersKey, JSON.stringify(list));
+    } catch (err) {
+      console.error('[RecordManager] 建立個案失敗:', err);
+    }
+    this.currentEncounterId = id;
+    return item;
+  }
+
+  /**
+   * 判斷單筆標註是否屬於當前個案
+   * @param {object} record
+   * @returns {boolean}
+   */
+  matchesCurrentEncounter(record) {
+    const cur = this.currentEncounterId || 'default';
+    const recEnc = (record && record.encounterId) ? record.encounterId : 'default';
+    return recEnc === cur;
+  }
+
+  /**
+   * 獲取所有扁平標註記錄（不區分個案，供底層與備份使用）
    * @returns {Array} 標註陣列
    */
-  getAllAnnotations() {
+  getAllAnnotationsRaw() {
     try {
       const data = localStorage.getItem(this.storageKey);
       return data ? JSON.parse(data) : [];
@@ -233,13 +324,36 @@ class RecordManager {
   }
 
   /**
-   * 整批替換所有標註記錄
+   * 獲取當前個案的所有扁平標註記錄（複本）
+   * @returns {Array} 標註陣列
+   */
+  getAllAnnotations() {
+    const raw = this.getAllAnnotationsRaw();
+    if (!this.currentEncounterId || this.currentEncounterId === 'default') {
+      return raw.filter(r => !r || !r.encounterId || r.encounterId === 'default');
+    }
+    return raw.filter(r => r && r.encounterId === this.currentEncounterId);
+  }
+
+  /**
+   * 整批替換當前個案的標註記錄（保留其他個案資料）
    * @param {Array} list - 新的標註陣列
    * @returns {boolean} 是否成功
    */
   replaceAllAnnotations(list) {
     try {
-      localStorage.setItem(this.storageKey, JSON.stringify(list || []));
+      const cur = this.currentEncounterId || 'default';
+      const others = this.getAllAnnotationsRaw().filter(r => {
+        const recEnc = (r && r.encounterId) ? r.encounterId : 'default';
+        return recEnc !== cur;
+      });
+      const normalizedList = (list || []).map(item => {
+        if (cur !== 'default' && item && !item.encounterId) {
+          return { ...item, encounterId: cur };
+        }
+        return item;
+      });
+      localStorage.setItem(this.storageKey, JSON.stringify([...others, ...normalizedList]));
       return true;
     } catch (error) {
       console.error('[RecordManager] 寫入 medicalRecords 失敗:', error);
@@ -258,6 +372,16 @@ class RecordManager {
   }
 
   /**
+   * 根據 ID 獲取特定標註
+   * @param {string} annotationId - 標註 ID
+   * @returns {object|null}
+   */
+  getAnnotationById(annotationId) {
+    if (!annotationId) return null;
+    return this.getAllAnnotations().find(r => r.annotationId === annotationId) || null;
+  }
+
+  /**
    * 新增標註到病歷
    * @param {string} systemId - 解剖系統 ID
    * @param {object} annotation - 標註物件
@@ -273,55 +397,240 @@ class RecordManager {
       createdAt: annotation.createdAt || now,
       updatedAt: annotation.updatedAt || now
     };
+    if (this.currentEncounterId && this.currentEncounterId !== 'default') {
+      newAnno.encounterId = this.currentEncounterId;
+    }
 
-    const records = this.getAllAnnotations();
+    const records = this.getAllAnnotationsRaw();
     records.push(newAnno);
-    this.replaceAllAnnotations(records);
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(records));
+    } catch (error) {
+      console.error('[RecordManager] 新增標註寫入失敗:', error);
+    }
 
     dispatchEvent('annotation:added', { systemId: normalizedSys, annotation: newAnno });
     return newAnno;
   }
 
   /**
-   * 更新現有標註
-   * @param {string} systemId - 解剖系統 ID
-   * @param {string} annotationId - 標註 ID
-   * @param {object} updates - 更新內容
+   * 批次新增標註記錄（僅單次寫入 localStorage）
+   * @param {string} systemId - 系統 ID
+   * @param {Array<object>} annotations - 標註記錄陣列
+   * @returns {Array<object>} 新增成功的標註記錄陣列
+   */
+  addAnnotationsBatch(systemId, annotations) {
+    if (!Array.isArray(annotations) || annotations.length === 0) {
+      return [];
+    }
+    const normalizedSys = RecordManager.normalizeSystem(systemId);
+    const now = new Date().toISOString();
+    const added = annotations.map(anno => {
+      const newAnno = {
+        ...anno,
+        system: normalizedSys || RecordManager.normalizeSystem(anno.system),
+        annotationId: anno.annotationId || generateUUID(),
+        createdAt: anno.createdAt || now,
+        updatedAt: anno.updatedAt || now
+      };
+      if (this.currentEncounterId && this.currentEncounterId !== 'default') {
+        newAnno.encounterId = this.currentEncounterId;
+      }
+      return newAnno;
+    });
+
+    const records = this.getAllAnnotationsRaw();
+    records.push(...added);
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(records));
+    } catch (error) {
+      console.error('[RecordManager] 批次新增標註寫入失敗:', error);
+    }
+
+    try {
+      dispatchEvent('annotations:batch-added', { systemId: normalizedSys, annotations: added });
+    } catch (e) {
+      // 容錯
+    }
+    return added;
+  }
+
+  /**
+   * 更新現有標註（相容 (annotationId, updates) 與 (systemId, annotationId, updates) 兩種呼叫方式）
    * @returns {boolean} 是否更新成功
    */
-  updateAnnotation(systemId, annotationId, updates) {
-    const records = this.getAllAnnotations();
+  updateAnnotation(arg1, arg2, arg3) {
+    let systemId = null;
+    let annotationId = arg1;
+    let updates = arg2;
+    if (arg3 !== undefined) {
+      systemId = arg1;
+      annotationId = arg2;
+      updates = arg3;
+    }
+
+    const records = this.getAllAnnotationsRaw();
     const idx = records.findIndex(a => a.annotationId === annotationId);
     if (idx === -1) return false;
 
+    const cleanUpdates = { ...updates };
+    if (cleanUpdates.toothSurfaces === undefined) {
+      delete cleanUpdates.toothSurfaces;
+    }
+
     records[idx] = {
       ...records[idx],
-      ...updates,
+      ...cleanUpdates,
       updatedAt: new Date().toISOString()
     };
     if (systemId) {
       records[idx].system = RecordManager.normalizeSystem(systemId);
     }
-    this.replaceAllAnnotations(records);
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(records));
+    } catch (error) {
+      console.error('[RecordManager] 更新標註寫入失敗:', error);
+      return false;
+    }
 
-    dispatchEvent('annotation:updated', { systemId, annotationId, updates });
+    dispatchEvent('annotation:updated', { systemId: records[idx].system, annotationId, updates: cleanUpdates });
     return true;
   }
 
   /**
-   * 刪除標註
-   * @param {string} systemId - 解剖系統 ID
-   * @param {string} annotationId - 標註 ID
+   * 刪除標註（相容 (annotationId) 與 (systemId, annotationId) 兩種呼叫方式）
    * @returns {boolean} 是否刪除成功
    */
-  deleteAnnotation(systemId, annotationId) {
-    const records = this.getAllAnnotations();
+  deleteAnnotation(arg1, arg2) {
+    const systemId = arg2 !== undefined ? arg1 : null;
+    const annotationId = arg2 !== undefined ? arg2 : arg1;
+
+    const records = this.getAllAnnotationsRaw();
     const filtered = records.filter(a => a.annotationId !== annotationId);
     if (filtered.length === records.length) return false;
 
-    this.replaceAllAnnotations(filtered);
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(filtered));
+    } catch (error) {
+      console.error('[RecordManager] 刪除標註寫入失敗:', error);
+      return false;
+    }
     dispatchEvent('annotation:deleted', { systemId, annotationId });
     return true;
+  }
+
+  /**
+   * 產生可供 HIS 直接貼上的精簡臨床摘要文字
+   * @param {string|null} [systemId=null] - 指定系統或 null 表示當前個案全部系統
+   * @returns {string}
+   */
+  generateClinicalSummary(systemId = null) {
+    const records = systemId ? this.getAnnotationsBySystem(systemId) : this.getAllAnnotations();
+    if (!records || records.length === 0) return '';
+
+    const opMap = {
+      injection: '注射微整',
+      laser: '光電雷射',
+      thread: '埋線拉提',
+      derm: '皮膚處置',
+      surgery: '手術',
+      therapy: '治療',
+      procedure: '程序',
+      examination: '檢查',
+      medication: '用藥',
+      other: '其他'
+    };
+
+    return records.map(r => {
+      const sys = RecordManager.resolveSystem(r);
+      if (sys === 'teeth') {
+        const fdi = r.fdiNumber ? `#${r.fdiNumber} ` : '';
+        const surfaces = (Array.isArray(r.toothSurfaces) && r.toothSurfaces.length > 0)
+          ? ` (${r.toothSurfaces.join('/')})`
+          : '';
+        const diseases = (r.diseases || []).map(d => {
+          const code = d.icd10 ? ` [${d.icd10}]` : '';
+          return `${d.name || d.id}${code}`;
+        }).join('、');
+        const note = r.treatmentNotes ? ` — ${r.treatmentNotes}` : '';
+        return `[牙齒] ${fdi}${r.locationName || ''}${surfaces}: ${diseases}${note}`;
+      }
+      if (sys === 'eye') {
+        const sideTag = r.side === 'right' ? 'OD ' : r.side === 'left' ? 'OS ' : r.side === 'bilateral' ? 'OU ' : '';
+        const diseases = (r.diseases || []).map(d => {
+          const code = d.icd10 ? ` [${d.icd10}]` : '';
+          return `${d.name || d.id}${code}`;
+        }).join('、');
+        const note = r.treatmentNotes ? ` — ${r.treatmentNotes}` : '';
+        return `[眼科] ${sideTag}${r.locationName || ''}: ${diseases}${note}`;
+      }
+      if (sys === 'face') {
+        const sideTag = r.side === 'right' ? '(R)' : r.side === 'left' ? '(L)' : '(Mid)';
+        const opZh = opMap[r.operationType] || r.operationType || '處置';
+        const tag = r.shortTag ? ` [${r.shortTag}]` : '';
+        const desc = r.description ? ` ${r.description}` : '';
+        const note = r.notes ? `（備註：${r.notes}）` : '';
+        return `[臉部/${opZh}] ${r.locationName || ''} ${sideTag}${tag}:${desc}${note}`;
+      }
+      const sideZh = r.side === 'left' ? '左側 (L)' : r.side === 'right' ? '右側 (R)' : r.side === 'mid' ? '中線' : '';
+      const opZh = opMap[r.operationType] || r.operationType || '處置';
+      const desc = r.description ? ` ${r.description}` : '';
+      const note = r.notes ? `（備註：${r.notes}）` : '';
+      return `[體表/${opZh}] ${r.locationName || ''}${sideZh ? `(${sideZh})` : ''}:${desc}${note}`;
+    }).join('\n');
+  }
+
+  /**
+   * 產生結構化 SOAP 摘要（供一鍵複製與 DoctorConsultation 對接）
+   * @param {string|null} [systemId=null]
+   * @returns {{objective: string, assessment: string, plan: string, text: string}}
+   */
+  generateSoapSummary(systemId = null) {
+    const records = systemId ? this.getAnnotationsBySystem(systemId) : this.getAllAnnotations();
+    const objLines = [];
+    const assLines = [];
+    const planLines = [];
+
+    records.forEach(r => {
+      const sys = RecordManager.resolveSystem(r);
+      if (sys === 'teeth') {
+        const fdi = r.fdiNumber ? `#${r.fdiNumber}` : '';
+        const surf = (Array.isArray(r.toothSurfaces) && r.toothSurfaces.length > 0) ? ` [${r.toothSurfaces.join('/')}]` : '';
+        const disStr = (r.diseases || []).map(d => `${d.name || d.id}${d.icd10 ? ` (${d.icd10})` : ''}`).join(', ');
+        objLines.push(`Dental ${fdi} ${r.locationName || ''}${surf}: ${disStr}`.trim());
+        (r.diseases || []).forEach(d => {
+          assLines.push(`${d.icd10 ? `${d.icd10} ` : ''}${d.name || d.id}${fdi ? ` (${fdi})` : ''}`);
+        });
+        if (r.treatmentNotes) planLines.push(`${fdi || r.locationName || 'Dental'}: ${r.treatmentNotes}`);
+      } else if (sys === 'eye') {
+        const side = r.side === 'right' ? 'OD' : r.side === 'left' ? 'OS' : r.side === 'bilateral' ? 'OU' : '';
+        const disStr = (r.diseases || []).map(d => `${d.name || d.id}${d.icd10 ? ` (${d.icd10})` : ''}`).join(', ');
+        objLines.push(`Eye ${side} ${r.locationName || ''}: ${disStr}`.trim());
+        (r.diseases || []).forEach(d => {
+          assLines.push(`${d.icd10 ? `${d.icd10} ` : ''}${d.name || d.id}${side ? ` (${side})` : ''}`);
+        });
+        if (r.treatmentNotes) planLines.push(`${side} ${r.locationName || 'Eye'}: ${r.treatmentNotes}`.trim());
+      } else {
+        const side = r.side === 'left' ? 'Left' : r.side === 'right' ? 'Right' : r.side === 'mid' ? 'Midline' : '';
+        objLines.push(`Body ${r.locationName || ''}${side ? ` (${side})` : ''} [${r.operationType || 'procedure'}]: ${r.description || ''}`.trim());
+        if (r.notes) planLines.push(`${r.locationName || 'Body'}: ${r.notes}`);
+      }
+    });
+
+    const objective = objLines.join('\n');
+    const assessment = [...new Set(assLines)].join('\n');
+    const plan = planLines.join('\n');
+    const sections = [];
+    if (objective) sections.push(`[O] Objective\n${objective}`);
+    if (assessment) sections.push(`[A] Assessment\n${assessment}`);
+    if (plan) sections.push(`[P] Plan\n${plan}`);
+
+    return {
+      objective,
+      assessment,
+      plan,
+      text: sections.join('\n\n')
+    };
   }
 
   /**

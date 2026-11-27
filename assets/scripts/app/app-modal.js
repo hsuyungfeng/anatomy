@@ -29,6 +29,12 @@ defineAppMethods({
       saveBtn.addEventListener('click', () => {
         if (this.currentSystemId === 'body') {
           this.saveBodyOperation();
+        } else if (this.currentSystemId === 'face') {
+          if (this.isFaceBatchModal) {
+            this.saveFaceBatchRecords();
+          } else {
+            this.saveFaceRecord();
+          }
         } else {
           this.saveDiseaseAnnotation();
         }
@@ -81,10 +87,18 @@ defineAppMethods({
     const modal = $('#disease-modal');
     if (!modal) return;
 
+    // 預設為新增模式（editRecord 會在呼叫後再設為編輯 ID）
+    this.editingAnnotationId = null;
     this.currentClickPosition = position;
 
     // 所有系統均改用 SVG 結構圖，無 presetStructure 時不開啟模態
     if (!presetStructure) {
+      return;
+    }
+
+    // 衛教教學模式下點擊結構僅顯示白話衛教卡，不彈出病歷輸入視窗
+    if (this.appMode === 'education' && typeof this.showEducationDetail === 'function') {
+      this.showEducationDetail(this.currentSystemId, presetStructure);
       return;
     }
 
@@ -168,6 +182,8 @@ defineAppMethods({
     if (modalTitle) {
       if (this.currentSystemId === 'body') {
         modalTitle.textContent = window.I18N ? window.I18N.t('modal.recordOperation') : '記錄操作/治療';
+      } else if (this.currentSystemId === 'face') {
+        modalTitle.textContent = window.I18N ? window.I18N.t('modal.recordFace') : '記錄臉部處置';
       } else if (this.currentSystemId === 'teeth' || this.currentSystemId === 'primary_teeth') {
         modalTitle.textContent = window.I18N ? window.I18N.t('modal.addDiseaseRecord') : '新增疾病記錄';
       } else if (this.currentSystemId === 'eye') {
@@ -175,11 +191,21 @@ defineAppMethods({
       }
     }
 
-    // 初始化或更新疾病表單（身體系統使用操作表單，其他系統使用疾病表單）
+    // 初始化或更新表單（身體使用操作表單、臉部使用臉部速記表單、其他使用疾病表單）
     const formContainer = $('#disease-form-container');
     const operationFormContainer = $('#body-operation-form-container');
+    const faceFormContainer = $('#face-procedure-form-container');
 
-    if (this.currentSystemId === 'body') {
+    if (this.currentSystemId === 'face') {
+      if (formContainer) formContainer.innerHTML = '';
+      if (operationFormContainer) operationFormContainer.innerHTML = '';
+      if (locationDiv) locationDiv.innerHTML = '';
+      if (faceFormContainer && this.faceProcedureForm && structureInfo) {
+        faceFormContainer.innerHTML = this.faceProcedureForm.generateFormHTML(structureInfo);
+        this.faceProcedureForm.bindEvents();
+      }
+    } else if (this.currentSystemId === 'body') {
+      if (faceFormContainer) faceFormContainer.innerHTML = '';
       // 身體系統 - 生成操作表單
       if (structureInfo) {
         const operationFormHTML = this.bodyOperationForm.generateFormHTML(structureInfo);
@@ -195,6 +221,7 @@ defineAppMethods({
         this.bodyOperationForm.setupCharacterCounter();
       }
     } else {
+      if (faceFormContainer) faceFormContainer.innerHTML = '';
       // 其他系統 - 使用疾病表單
       if (operationFormContainer) {
         operationFormContainer.innerHTML = ''; // 清空操作表單容器
@@ -255,6 +282,105 @@ defineAppMethods({
 
     if (overlay) {
       overlay.classList.remove('visible');
+    }
+
+    this.editingAnnotationId = null;
+    this.isFaceBatchModal = false;
+  },
+
+  /**
+   * 開啟既有病歷的編輯視窗
+   * @param {string} annotationId - 標註唯一識別碼
+   */
+  async editRecord(annotationId) {
+    if (!annotationId || !this.recordManager) return;
+    const all = this.recordManager.getAllAnnotations();
+    const record = all.find(r => r.annotationId === annotationId);
+    if (!record) return;
+
+    const normSys = RecordManager.resolveSystem ? RecordManager.resolveSystem(record) : RecordManager.normalizeSystem(record.system);
+    let presetStructure = null;
+
+    if (normSys === 'face') {
+      const targetMode = (typeof FaceMap !== 'undefined' && typeof FaceMap.resolveFaceMode === 'function')
+        ? FaceMap.resolveFaceMode(record)
+        : (record.faceMode || 'aesthetic');
+      if (this.currentFaceMode !== targetMode && typeof this.handleFaceModeChange === 'function') {
+        this.handleFaceModeChange(targetMode);
+      }
+      this.isFaceBatchModal = false;
+      const regId = record.faceRegionId;
+      const meta = (typeof FaceMap !== 'undefined' && FaceMap.REGION_MAP && FaceMap.REGION_MAP[regId]) || {};
+      presetStructure = {
+        id: regId,
+        nameZh: record.locationName || meta.nameZh || regId,
+        nameEn: record.locationNameEn || meta.nameEn || '',
+        name: record.locationName || meta.nameZh || regId,
+        name_en: record.locationNameEn || meta.nameEn || '',
+        side: record.side || meta.side || 'mid',
+        pair: null
+      };
+    } else if (normSys === 'body') {
+      const regionId = (typeof AnatomyMapping !== 'undefined' && AnatomyMapping.resolveBody)
+        ? (AnatomyMapping.resolveBody(record) || record.bodyRegionId || record.bodyPart)
+        : (record.bodyRegionId || record.bodyPart);
+      presetStructure = {
+        id: regionId,
+        name: record.locationName || (this.getBodySubregionNameZh ? this.getBodySubregionNameZh(regionId) : regionId) || regionId,
+        name_en: record.locationNameEn || (this.getBodySubregionNameEn ? this.getBodySubregionNameEn(regionId) : '') || '',
+        side: record.side || 'mid',
+        confidence: record.detectionConfidence || 1.0
+      };
+    } else if (normSys === 'eye') {
+      const resolved = (typeof AnatomyMapping !== 'undefined' && AnatomyMapping.resolveEye)
+        ? AnatomyMapping.resolveEye(record)
+        : { key: record.structureType || record.structureId, side: record.side || 'right' };
+      presetStructure = {
+        name: record.locationName || resolved.key || '',
+        nameEn: record.locationNameEn || '',
+        structureId: record.structureId || '',
+        type: record.structureType || resolved.key || '',
+        side: record.side || resolved.side || 'right',
+        confidence: record.detectionConfidence || 1.0,
+        fromLabel: record.fromLabel || false,
+        source: record.source || 'eye-diagram'
+      };
+    } else {
+      presetStructure = {
+        name: record.locationName || '',
+        nameEn: record.locationNameEn || '',
+        fdi: record.fdiNumber || record.fdi || null,
+        number: record.universalNumber || null,
+        type: record.toothType || null,
+        quadrant: record.quadrant || null,
+        confidence: record.detectionConfidence || 1.0,
+        manualSelection: record.manualSelection || false,
+        source: record.source || 'odontogram'
+      };
+    }
+
+    await this.openDiseaseModal(record.position || { x: 0, y: 0 }, presetStructure);
+    this.editingAnnotationId = record.annotationId;
+
+    const modalTitle = document.getElementById('modal-title');
+    if (modalTitle) {
+      modalTitle.textContent = window.I18N ? window.I18N.t('modal.editRecord') : '編輯病歷記錄';
+    }
+
+    if (normSys === 'face') {
+      if (this.faceProcedureForm && typeof this.faceProcedureForm.setFormData === 'function') {
+        this.faceProcedureForm.setFormData(record);
+      }
+    } else if (normSys === 'body') {
+      if (this.bodyOperationForm && typeof this.bodyOperationForm.setFormData === 'function') {
+        this.bodyOperationForm.setFormData(record);
+      }
+    } else if (this.diseaseForm && typeof this.diseaseForm.setFormData === 'function') {
+      this.diseaseForm.setFormData({
+        diseases: record.diseases || [],
+        treatmentNotes: record.treatmentNotes || '',
+        toothSurfaces: record.toothSurfaces || []
+      });
     }
   },
 
@@ -364,21 +490,35 @@ defineAppMethods({
     }
 
     try {
-      // 保存到記錄管理器
-      this.recordManager.addAnnotation(this.currentSystemId, annotation);
+      const isEditing = Boolean(this.editingAnnotationId);
 
-      // 添加視覺標註到圖像（僅非牙齒系統，牙齒系統改由牙位圖標示）
-      if (this.currentSystemId !== 'teeth' && this.currentSystemId !== 'primary_teeth') {
-        const system = this.anatomicalSystems.systems.find(
-          s => s.id === this.currentSystemId
-        );
-
-        this.annotator.addAnnotation({
-          ...annotation,
-          color: system?.color || '#ff0000'
+      if (isEditing) {
+        this.recordManager.updateAnnotation(this.editingAnnotationId, {
+          diseases: formData.diseases,
+          treatmentNotes: formData.treatmentNotes,
+          toothSurfaces: formData.toothSurfaces || undefined,
+          updatedAt: new Date().toISOString()
         });
       } else {
-        this.annotator.annotations.push(annotation);
+        if (formData.toothSurfaces && formData.toothSurfaces.length > 0) {
+          annotation.toothSurfaces = formData.toothSurfaces;
+        }
+        // 保存到記錄管理器
+        this.recordManager.addAnnotation(this.currentSystemId, annotation);
+
+        // 添加視覺標註到圖像（僅非牙齒系統，牙齒系統改由牙位圖標示）
+        if (this.currentSystemId !== 'teeth' && this.currentSystemId !== 'primary_teeth') {
+          const system = this.anatomicalSystems.systems.find(
+            s => s.id === this.currentSystemId
+          );
+
+          this.annotator.addAnnotation({
+            ...annotation,
+            color: system?.color || '#ff0000'
+          });
+        } else {
+          this.annotator.annotations.push(annotation);
+        }
       }
 
       // 關閉模態並重新加載病例列表（使用分組功能）
@@ -390,9 +530,17 @@ defineAppMethods({
         this.refreshEyeDiagramRecords();
       }
       await this.loadAndDisplayRecords();
+      if (this.recordStatistics) {
+        this.recordStatistics.updateDisplay();
+      }
+      if (typeof this.notifyHostChange === 'function') {
+        this.notifyHostChange();
+      }
 
       // 顯示成功提示
-      if (this.currentSystemId === 'eye') {
+      if (isEditing) {
+        showNotification(window.I18N ? window.I18N.t('notify.updateSuccess') : '病歷記錄已更新', 'success');
+      } else if (this.currentSystemId === 'eye') {
         showNotification(window.I18N ? window.I18N.t('notify.eyeSaveSuccess') : '眼睛病例已成功保存', 'success');
       } else {
         showNotification(window.I18N ? window.I18N.t('notify.saveSuccess') : '疾病記錄已保存', 'success');

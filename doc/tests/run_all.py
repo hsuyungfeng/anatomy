@@ -25,7 +25,6 @@ import smoke_test
 import tools_load_test
 import xss_test
 import records_flow_test
-import ocr_match_test
 import storage_unify_test
 import storage_safety_test
 import sw_offline_test
@@ -42,6 +41,8 @@ import svg_viewport_test
 import ui_polish_test
 import layout_test
 import i18n_test
+import phase11_clinical_edu_test
+import phase12_face_system_test
 import snapshot_prototype
 from playwright.sync_api import sync_playwright
 
@@ -129,25 +130,6 @@ def main():
                         failed += 1
                 print("\n--- 執行病歷流程端到端測試 ---")
                 for test_func in records_flow_test.TESTS:
-                    test_name = test_func.__name__
-                    skip_reason = getattr(test_func, "SKIP_REASON", None)
-
-                    if skip_reason:
-                        print(f"[SKIP] {test_name}\n       原因: {skip_reason}")
-                        skipped += 1
-                        continue
-
-                    try:
-                        test_func(browser, base_url)
-                        print(f"[PASS] {test_name}")
-                        passed += 1
-                    except Exception as err:
-                        print(f"[FAIL] {test_name}")
-                        print(f"       錯誤訊息: {err}")
-                        failed += 1
-
-                print("\n--- 執行 OCR 疾病比對測試 ---")
-                for test_func in ocr_match_test.TESTS:
                     test_name = test_func.__name__
                     skip_reason = getattr(test_func, "SKIP_REASON", None)
 
@@ -432,6 +414,44 @@ def main():
 
                 print("\n--- 執行 Phase 10-01 國際化與英文介面測試 ---")
                 for test_func in i18n_test.TESTS:
+                    test_name = test_func.__name__
+                    skip_reason = getattr(test_func, "SKIP_REASON", None)
+
+                    if skip_reason:
+                        print(f"[SKIP] {test_name}\n       原因: {skip_reason}")
+                        skipped += 1
+                        continue
+
+                    try:
+                        test_func(browser, base_url)
+                        print(f"[PASS] {test_name}")
+                        passed += 1
+                    except Exception as err:
+                        print(f"[FAIL] {test_name}")
+                        print(f"       錯誤訊息: {err}")
+                        failed += 1
+
+                print("\n--- 執行 Phase 11 臨床工具與衛教模式測試 ---")
+                for test_func in phase11_clinical_edu_test.TESTS:
+                    test_name = test_func.__name__
+                    skip_reason = getattr(test_func, "SKIP_REASON", None)
+
+                    if skip_reason:
+                        print(f"[SKIP] {test_name}\n       原因: {skip_reason}")
+                        skipped += 1
+                        continue
+
+                    try:
+                        test_func(browser, base_url)
+                        print(f"[PASS] {test_name}")
+                        passed += 1
+                    except Exception as err:
+                        print(f"[FAIL] {test_name}")
+                        print(f"       錯誤訊息: {err}")
+                        failed += 1
+
+                print("\n--- 執行 Phase 12 臉部獨立系統測試 ---")
+                for test_func in phase12_face_system_test.TESTS:
                     test_name = test_func.__name__
                     skip_reason = getattr(test_func, "SKIP_REASON", None)
 

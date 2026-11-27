@@ -85,6 +85,8 @@ class BodyOperationForm {
           </div>
         </div>
 
+        ${this.generatePresetsHTML()}
+
         <!-- 操作描述文本框 -->
         <div class="operation-form__section">
           <label class="operation-form__label">
@@ -195,7 +197,122 @@ class BodyOperationForm {
   }
 
   /**
-   * 設置文本計數器
+   * 產生身體／外科常見快選範本 HTML（支援新增與刪除自訂範本）
+   */
+  generatePresetsHTML() {
+    const presets = (typeof window !== 'undefined' && window.ClinicalBridge && typeof window.ClinicalBridge.getPresets === 'function')
+      ? window.ClinicalBridge.getPresets('body')
+      : [];
+    const isEn = this.currentLanguage === 'en';
+    const title = (typeof window !== 'undefined' && window.I18N) ? window.I18N.t('body.quickTemplates') : (isEn ? 'Quick Clinical Templates' : '常見外科／體表快選');
+    const savePresetLabel = (typeof window !== 'undefined' && window.I18N) ? window.I18N.t('form.saveAsPreset') : (isEn ? '+ Save Preset' : '＋ 存為範本');
+    return `
+      <div class="operation-form__section clinical-presets" id="body-presets-section">
+        <div class="clinical-presets__header">
+          <div class="clinical-presets__label">${escapeHtml(title)}</div>
+          <button type="button" class="preset-add-btn" id="body-save-preset-btn">${escapeHtml(savePresetLabel)}</button>
+        </div>
+        <div class="clinical-presets__list" id="body-presets-list">
+          ${presets.map(p => `
+            <span class="preset-chip-wrap">
+              <button type="button" class="preset-chip body-preset-chip" data-preset-id="${escapeHtml(p.id)}">
+                ${escapeHtml(isEn ? (p.labelEn || p.labelZh) : (p.labelZh || p.labelEn))}
+              </button>
+              ${p.isCustom ? `<button type="button" class="preset-del-btn body-preset-del-btn" data-delete-preset-id="${escapeHtml(p.id)}" aria-label="Delete preset">×</button>` : ''}
+            </span>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  /**
+   * 重新渲染身體快選範本列表（新增／刪除自訂範本後即時刷新）
+   */
+  refreshPresetsSection() {
+    const section = document.getElementById('body-presets-section');
+    if (!section) return;
+    const temp = document.createElement('div');
+    temp.innerHTML = this.generatePresetsHTML();
+    const nextSection = temp.firstElementChild;
+    if (nextSection) {
+      section.replaceWith(nextSection);
+      this.bindBodyPresetEvents();
+    }
+  }
+
+  /**
+   * 綁定身體快選範本的套用、新增與刪除事件
+   */
+  bindBodyPresetEvents() {
+    const presets = (typeof window !== 'undefined' && window.ClinicalBridge && typeof window.ClinicalBridge.getPresets === 'function')
+      ? window.ClinicalBridge.getPresets('body')
+      : [];
+    document.querySelectorAll('.body-preset-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const preset = presets.find(p => p.id === chip.dataset.presetId);
+        if (!preset) return;
+        const isEn = this.currentLanguage === 'en';
+        this.setFormData({
+          operationType: preset.operationType,
+          description: isEn ? (preset.descEn || preset.descZh || '') : (preset.descZh || preset.descEn || ''),
+          notes: isEn ? (preset.notesEn || preset.notesZh || '') : (preset.notesZh || preset.notesEn || '')
+        });
+        if (typeof showNotification === 'function') {
+          const name = isEn ? (preset.labelEn || preset.labelZh) : (preset.labelZh || preset.labelEn);
+          const msg = window.I18N ? window.I18N.t('notify.presetApplied', { name }) : `已套用快捷範本：${name}`;
+          showNotification(msg, 'info');
+        }
+      });
+    });
+
+    document.querySelectorAll('.body-preset-del-btn').forEach(delBtn => {
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pid = delBtn.dataset.deletePresetId;
+        if (window.ClinicalBridge && window.ClinicalBridge.deleteCustomPreset('body', pid)) {
+          this.refreshPresetsSection();
+          if (typeof showNotification === 'function') {
+            showNotification(window.I18N ? window.I18N.t('notify.presetDeleted') : '已刪除自訂範本', 'info');
+          }
+        }
+      });
+    });
+
+    const saveBtn = document.getElementById('body-save-preset-btn');
+    if (saveBtn) {
+      saveBtn.addEventListener('click', () => {
+        const opChecked = document.querySelector('input[name="operation-type"]:checked');
+        const desc = (document.querySelector('.operation-description')?.value || '').trim();
+        const notes = (document.querySelector('.operation-notes')?.value || '').trim();
+        if (!opChecked || !desc) {
+          if (typeof showNotification === 'function') {
+            showNotification(window.I18N ? window.I18N.t('notify.presetEmpty') : '請先選擇操作類型並填寫描述再存為範本', 'warning');
+          }
+          return;
+        }
+        const promptMsg = window.I18N ? window.I18N.t('form.presetNamePrompt') : '輸入新快捷範本名稱：';
+        const name = window.prompt(promptMsg, desc.slice(0, 12));
+        if (!name || !name.trim()) return;
+        window.ClinicalBridge.addCustomPreset('body', {
+          labelZh: name.trim(),
+          labelEn: name.trim(),
+          operationType: opChecked.value,
+          descZh: desc,
+          descEn: desc,
+          notesZh: notes,
+          notesEn: notes
+        });
+        this.refreshPresetsSection();
+        if (typeof showNotification === 'function') {
+          showNotification(window.I18N ? window.I18N.t('notify.presetSaved', { name: name.trim() }) : `已新增範本：${name.trim()}`, 'success');
+        }
+      });
+    }
+  }
+
+  /**
+   * 設置文本計數器與快選範本按鈕事件
    */
   setupCharacterCounter() {
     const textarea = document.querySelector('.operation-description');
@@ -203,8 +320,38 @@ class BodyOperationForm {
 
     if (textarea) {
       textarea.addEventListener('input', () => {
-        currentCount.textContent = textarea.value.length;
+        if (currentCount) currentCount.textContent = textarea.value.length;
       });
+    }
+
+    this.bindBodyPresetEvents();
+  }
+
+  /**
+   * 回填表單資料（編輯模式使用）
+   * @param {Object} data - 既有身體操作記錄
+   */
+  setFormData(data) {
+    if (!data) return;
+    if (data.side) {
+      const sideButtons = document.querySelectorAll('.side-btn');
+      sideButtons.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.side === data.side);
+      });
+    }
+    if (data.operationType) {
+      const radio = document.querySelector(`input[name="operation-type"][value="${data.operationType}"]`);
+      if (radio) radio.checked = true;
+    }
+    const descEl = document.querySelector('.operation-description');
+    if (descEl) {
+      descEl.value = data.description || '';
+      const currentCount = document.querySelector('.current-count');
+      if (currentCount) currentCount.textContent = String(descEl.value.length);
+    }
+    const notesEl = document.querySelector('.operation-notes');
+    if (notesEl) {
+      notesEl.value = data.notes || '';
     }
   }
 
@@ -215,8 +362,11 @@ class BodyOperationForm {
     document.querySelectorAll('input[name="operation-type"]').forEach(input => {
       input.checked = false;
     });
-    document.querySelector('.operation-description').value = '';
-    document.querySelector('.operation-notes').value = '';
-    document.querySelector('.current-count').textContent = '0';
+    const descEl = document.querySelector('.operation-description');
+    if (descEl) descEl.value = '';
+    const notesEl = document.querySelector('.operation-notes');
+    if (notesEl) notesEl.value = '';
+    const countEl = document.querySelector('.current-count');
+    if (countEl) countEl.textContent = '0';
   }
 }

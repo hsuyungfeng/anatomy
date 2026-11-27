@@ -1511,6 +1511,8 @@ body {
   padding: 12px 15px;
   border-bottom: 1px solid var(--color-border);
   font-size: 0.9em;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .record-item:last-child {
@@ -1521,11 +1523,67 @@ body {
   background: var(--color-bg-secondary);
 }
 
+.record-item__header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
 .record-item__title {
   font-weight: 700;
   color: var(--color-primary);
-  margin-bottom: 6px;
   font-size: 0.95em;
+}
+
+.record-item__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.record-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-bg-primary);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-size: 0.8em;
+  transition: all 0.15s ease;
+}
+
+.record-action-btn:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background: var(--color-bg-secondary);
+}
+
+.record-action-btn--delete:hover {
+  color: #dc3545;
+  border-color: #dc3545;
+}
+
+.record-item__surfaces {
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+@keyframes anatomyFlashPulse {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(0, 102, 204, 0)); }
+  25%, 75% { filter: drop-shadow(0 0 8px rgba(0, 102, 204, 0.95)); }
+  50% { filter: drop-shadow(0 0 3px rgba(0, 102, 204, 0.4)); }
+}
+
+.is-flash-highlight {
+  animation: anatomyFlashPulse 0.6s ease-in-out 2;
 }
 
 .record-item__side {
@@ -1735,3 +1793,1115 @@ body {
     margin-top: 20px;
   }
 }
+
+
+/* ================================================
+   Phase 11: 臨床實戰工具、快捷範本、牙面、衛教模式與嵌入樣式
+   ================================================ */
+
+body.app--embed .app__header {
+  display: none;
+}
+
+.app__mode-switcher {
+  display: inline-flex;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.app__mode-switcher .mode-btn {
+  border: none;
+  background: transparent;
+  color: inherit;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.app__mode-switcher .mode-btn[aria-pressed="true"] {
+  background: var(--color-bg-primary, #fff);
+  color: var(--color-primary, #0066cc);
+}
+
+/* 多個案切換列 */
+.encounter-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--color-bg-secondary);
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.85rem;
+}
+
+.encounter-bar__label {
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.encounter-bar__select {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-size: 0.85rem;
+}
+
+.encounter-bar__btn {
+  padding: 4px 8px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* 臨床快捷範本與牙面選擇器 */
+.clinical-presets {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+}
+
+.clinical-presets__label,
+.tooth-surface-selector__label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  margin-bottom: 6px;
+}
+
+.clinical-presets__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preset-chip {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-primary);
+  background: var(--color-bg-primary);
+  color: var(--color-primary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.preset-chip:hover {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.tooth-surface-selector {
+  margin-bottom: 12px;
+}
+
+.tooth-surface-selector__buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.surface-btn {
+  width: 34px;
+  height: 30px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.surface-btn.active {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+
+.icd10-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.75em;
+  font-family: monospace;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+}
+
+/* 衛教與解剖教學面板 */
+.education-panel {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.education-panel[hidden] {
+  display: none !important;
+}
+
+.education-panel__header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.education-panel__title {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--color-primary);
+}
+
+.education-draw-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.draw-color-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.draw-color-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.draw-color-dot.active {
+  border-color: var(--color-text-primary);
+  transform: scale(1.15);
+}
+
+.education-schematic {
+  width: 100%;
+}
+
+.edu-schematic-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  color: var(--color-text-primary);
+}
+
+.education-legend {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  font-size: 0.8rem;
+}
+
+.education-legend__title {
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--color-text-secondary);
+}
+
+.education-legend__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.edu-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.edu-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid var(--color-border);
+}
+
+.edu-swatch--normal { background: #e2e8f0; }
+.edu-swatch--recorded { background: #f59e0b; }
+.edu-swatch--selected { background: #0066cc; }
+
+.edu-card {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--color-bg-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edu-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.edu-card__title {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--color-primary);
+}
+
+.edu-card__badge {
+  font-size: 0.78rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.edu-card__label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.edu-card__text {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+
+.edu-card__section--warning {
+  padding: 8px;
+  border-radius: 6px;
+  background: rgba(239, 68, 68, 0.08);
+  border-left: 3px solid #ef4444;
+}
+
+.edu-empty-hint {
+  margin: 8px 0;
+  font-size: 0.88rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.education-attribution {
+  margin: auto 0 0;
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+  opacity: 0.85;
+}
+
+/* 衛教臨時畫筆層 */
+.image-viewer {
+  position: relative;
+}
+
+.education-draw-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 15;
+  touch-action: none;
+}
+
+.education-draw-canvas.is-active {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+
+/* ================================================
+   Modern Web Guidance Redesign:
+   - content-first-noise-reduction (單列精簡動作列 + Popover 收納次要工具)
+   - viewport-aware-dropdowns (CSS Anchor Positioning @supports 漸進增強)
+   - copy-button (無障礙 role="status" 狀態泡 + prefers-reduced-motion)
+   - size-aware-styling (Container Queries 適應 Doctor Toolbox 窄/寬嵌入容器)
+   ================================================ */
+
+/* 確保 HTML hidden 屬性永遠優先於 display: flex / grid */
+.btn[hidden],
+.record-tabs[hidden],
+.encounter-bar[hidden],
+.education-panel[hidden] {
+  display: none !important;
+}
+
+/* 嵌入 Doctor Toolbox 模式：隱藏重複的外框、統計與個案列，專注於標註與回傳 */
+body.app--embed .record-tabs,
+body.app--embed #encounter-bar {
+  display: none !important;
+}
+
+body.app--embed .copy-action-wrap {
+  display: none;
+}
+
+/* Container Queries：右側面板依自身寬度自適應 */
+.record-section {
+  container-type: inline-size;
+  min-height: 0;
+}
+
+/* 確保中段內容區在 Flex 欄位內可壓縮捲動，不把底部 .record-actions 推出畫面 */
+.education-panel,
+.record-panel {
+  min-height: 0;
+}
+
+/* 極簡單列底部動作列（取代原先 9 顆垂直堆疊大按鈕），固定於底部不縮減 */
+.record-actions {
+  flex-shrink: 0;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px !important;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg-primary);
+}
+
+.copy-action-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+}
+
+.record-actions__primary {
+  flex: 1;
+  min-block-size: 38px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.record-actions__more {
+  flex: 0 0 auto;
+  min-inline-size: 40px;
+  min-block-size: 38px;
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+
+@container (max-width: 320px) {
+  .record-actions__more span {
+    display: none;
+  }
+  .record-actions {
+    gap: 6px;
+    padding: 8px !important;
+  }
+}
+
+/* 無障礙複製回饋泡（僅用 opacity 顯示，保持在無障礙樹內） */
+.copy-status-tip {
+  position: absolute;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  background: #0f172a;
+  color: #ffffff;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+#copy-soap-btn[data-copied] + .copy-status-tip,
+#copy-soap-btn[data-failed] + .copy-status-tip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-2px);
+}
+
+#copy-soap-btn[data-copied] {
+  background: #059669;
+  border-color: #059669;
+}
+
+#copy-soap-btn[data-failed] {
+  background: #dc2626;
+  border-color: #dc2626;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy-status-tip {
+    transition: opacity 0.1s linear;
+    transform: translateX(-50%);
+  }
+  #copy-soap-btn[data-copied] + .copy-status-tip,
+  #copy-soap-btn[data-failed] + .copy-status-tip {
+    transform: translateX(-50%);
+  }
+}
+
+/* 原生 Popover 次要工具選單（頂層渲染、免 z-index 管理） */
+.actions-popover {
+  padding: 6px;
+  min-inline-size: 180px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+}
+
+[popover].actions-popover:is(:popover-open, .\:popover-open) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+@supports not selector(:popover-open) {
+  [popover].actions-popover:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+/* 僅在支援 CSS Anchor Positioning 時重置 inset/margin，避免不支援瀏覽器偏移至 (0,0) */
+@supports (position-area: block-start) {
+  [popover].actions-popover {
+    inset: auto;
+    margin: 0;
+    margin-block-end: 6px;
+    position-area: block-start span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+.popover-action-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-block-size: 34px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.popover-action-item:hover,
+.popover-action-item:focus-visible {
+  background: var(--color-bg-secondary);
+}
+
+.popover-action-item i {
+  width: 16px;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.popover-action-item--danger,
+.popover-action-item--danger i {
+  color: #dc2626;
+}
+
+.popover-action-divider {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: 4px 2px;
+}
+
+
+/* ================================================
+   中央放大衛教講解視窗 (<dialog class="edu-modal">)
+   ================================================ */
+
+dialog.edu-modal {
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  width: min(1480px, 98vw);
+  height: 94vh;
+  max-height: 96vh;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  overflow: hidden;
+  margin: auto;
+}
+
+dialog.edu-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.edu-modal::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.edu-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-secondary);
+  flex-shrink: 0;
+}
+
+.edu-modal__heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.edu-modal__title {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--color-primary);
+}
+
+.edu-modal__body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 3fr 1fr;
+  gap: 16px;
+  padding: 14px 18px;
+  overflow: hidden;
+}
+
+@media (max-width: 900px) {
+  .edu-modal__body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+}
+
+.edu-modal__stage-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+}
+
+.edu-modal__draw-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.edu-modal__draw-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.modal-color-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.modal-color-dot.active {
+  border-color: var(--color-text-primary);
+  transform: scale(1.15);
+}
+
+.btn--sm {
+  padding: 4px 10px;
+  font-size: 0.82rem;
+}
+
+.edu-modal__stage {
+  position: relative;
+  flex: 1;
+  min-height: 62vh;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.edu-modal__svg-host {
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.edu-modal__svg-host .edu-schematic-svg {
+  width: 100%;
+  height: 100%;
+  max-height: 78vh;
+}
+
+.edu-modal__info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: flex-start;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+
+/* 自訂臨床快捷範本控制列 */
+.clinical-presets__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.clinical-presets__header .clinical-presets__label {
+  margin-bottom: 0;
+}
+
+.preset-add-btn {
+  padding: 2px 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px dashed var(--color-primary);
+  background: transparent;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.preset-add-btn:hover {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.preset-chip-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.preset-del-btn {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-primary);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preset-del-btn:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+
+
+/* ================================================
+   Phase 12: 臉部系統 SVG 與左右防呆色標 (R 橘紅 / L 藍 / Mid 灰紫)
+   ================================================ */
+
+.face-map-view {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.face-map-svg {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  user-select: none;
+}
+
+.face-zone-bg--right {
+  fill: rgba(239, 68, 68, 0.045);
+}
+
+.face-zone-bg--left {
+  fill: rgba(37, 99, 235, 0.045);
+}
+
+.face-midline-guide {
+  stroke: rgba(100, 116, 139, 0.35);
+  stroke-dasharray: 4 4;
+  stroke-width: 1;
+}
+
+.face-side-banner--right rect {
+  fill: rgba(239, 68, 68, 0.14);
+  stroke: #dc2626;
+  stroke-width: 1;
+}
+
+.face-side-banner--right .face-side-banner__text {
+  fill: #b91c1c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.face-side-banner--left rect {
+  fill: rgba(37, 99, 235, 0.14);
+  stroke: #2563eb;
+  stroke-width: 1;
+}
+
+.face-side-banner--left .face-side-banner__text {
+  fill: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.face-head-outline {
+  fill: var(--color-bg-primary, #ffffff);
+  stroke: #64748b;
+  stroke-width: 2;
+}
+
+.face-eye-ref {
+  fill: #f8fafc;
+  stroke: #94a3b8;
+  stroke-width: 1.2;
+  pointer-events: none;
+}
+
+.face-pupil-ref {
+  fill: #475569;
+  pointer-events: none;
+}
+
+.face-region {
+  cursor: pointer;
+}
+
+.face-region__shape {
+  fill: rgba(148, 163, 184, 0.14);
+  stroke: rgba(100, 116, 139, 0.55);
+  stroke-width: 1.2;
+  transition: fill 0.15s ease, stroke 0.15s ease;
+}
+
+.face-region--right:hover .face-region__shape,
+.face-region--right:focus-visible .face-region__shape {
+  fill: rgba(239, 68, 68, 0.25);
+  stroke: #dc2626;
+  stroke-width: 2;
+}
+
+.face-region--left:hover .face-region__shape,
+.face-region--left:focus-visible .face-region__shape {
+  fill: rgba(37, 99, 235, 0.25);
+  stroke: #2563eb;
+  stroke-width: 2;
+}
+
+.face-region--mid:hover .face-region__shape,
+.face-region--mid:focus-visible .face-region__shape {
+  fill: rgba(124, 58, 237, 0.22);
+  stroke: #7c3aed;
+  stroke-width: 2;
+}
+
+.face-region.has-record.face-region--right .face-region__shape {
+  fill: rgba(239, 68, 68, 0.28);
+  stroke: #dc2626;
+}
+
+.face-region.has-record.face-region--left .face-region__shape {
+  fill: rgba(37, 99, 235, 0.28);
+  stroke: #2563eb;
+}
+
+.face-region.has-record.face-region--mid .face-region__shape {
+  fill: rgba(124, 58, 237, 0.25);
+  stroke: #7c3aed;
+}
+
+.face-region.is-selected .face-region__shape {
+  stroke-width: 2.8;
+  filter: drop-shadow(0 0 4px rgba(0, 102, 204, 0.45));
+}
+
+.face-tag-pill rect {
+  rx: 10;
+  stroke: #ffffff;
+  stroke-width: 1.5;
+}
+
+.face-tag-pill--right rect { fill: #dc2626; }
+.face-tag-pill--left rect { fill: #2563eb; }
+.face-tag-pill--mid rect { fill: #6d28d9; }
+
+.face-tag-pill text {
+  fill: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.face-hover-label {
+  fill: var(--color-text-secondary, #475569);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 臉部表單左右防呆橫幅與輸入欄 */
+.face-side-safety {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  border-left: 4px solid #64748b;
+  background: var(--color-bg-secondary);
+}
+
+.face-side-safety--right {
+  border-left-color: #dc2626;
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.face-side-safety--left {
+  border-left-color: #2563eb;
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.face-side-safety--mid {
+  border-left-color: #7c3aed;
+  background: rgba(124, 58, 237, 0.08);
+}
+
+.face-side-safety__main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 1.05rem;
+}
+
+.side-badge--right,
+.structure-location--right {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+}
+
+.side-badge--left,
+.structure-location--left {
+  background: #2563eb !important;
+  color: #ffffff !important;
+}
+
+.side-badge--mid,
+.structure-location--mid {
+  background: #6d28d9 !important;
+  color: #ffffff !important;
+}
+
+.face-bilateral-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.face-short-tag-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-size: 0.92rem;
+}
+
+.record-item__short-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+/* ===== Phase 12 臉部雙子分頁與醫美批次表單樣式 ===== */
+.face-sub-tabs {
+  display: none;
+  flex: none;
+  flex-shrink: 0;
+  background-color: var(--color-bg-secondary);
+  border-bottom: 1px solid var(--color-border);
+  height: var(--size-tab-height);
+  gap: var(--spacing-md);
+  padding: 0 var(--spacing-lg);
+}
+
+.face-sub-tabs--visible {
+  display: flex !important;
+}
+
+.face-region.is-multi-selected .face-region__shape {
+  stroke-width: 3.2px;
+  stroke: #0284c7 !important;
+  fill: rgba(14, 165, 233, 0.45) !important;
+  filter: drop-shadow(0 0 6px rgba(2, 132, 199, 0.6));
+}
+
+.face-batch-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.face-batch-quick-apply {
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.face-batch-quick-apply__title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--color-text-primary);
+}
+
+.face-batch-quick-apply__controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.face-batch-apply-select {
+  flex: 2;
+}
+
+.face-batch-apply-dose {
+  flex: 1;
+}
+
+.face-batch-rows {
+  max-height: 340px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+}
+
+.face-batch-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.face-batch-row__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.face-batch-row__inputs {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.face-batch-row__inputs .face-batch-proc-type {
+  flex: 2;
+  font-size: 0.88rem;
+  padding: 4px 6px;
+}
+
+.face-batch-dose-wrap {
+  flex: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.face-batch-dose {
+  width: 100%;
+  font-size: 0.88rem;
+  padding: 4px 6px;
+}
+
+.face-batch-unit {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  min-width: 20px;
+}
+
+.face-batch-notes {
+  flex: 3;
+  font-size: 0.88rem;
+  padding: 4px 6px;
+}
+
+.face-batch-totalizer-box {
+  background: var(--color-bg-primary);
+  border-top: 2px solid var(--color-primary);
+  border-radius: 4px;
+  padding: 10px 12px;
+}
+
+.face-batch-totalizer {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  text-align: right;
+}
+

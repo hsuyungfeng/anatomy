@@ -81,7 +81,12 @@ defineAppMethods({
       let structureName = '';
       let structureSide = '';
 
-      if (record.bodyRegionId || record.bodyPart) {
+      if (record.faceRegionId) {
+        groupKey = `${record.faceRegionId}-${record.side || ''}`;
+        structureId = record.faceRegionId;
+        structureName = record.locationName || record.faceRegionId;
+        structureSide = record.side;
+      } else if (record.bodyRegionId || record.bodyPart) {
         // 身體系統：按 bodyRegionId/bodyPart 和 side 分組
         const regionId = record.bodyRegionId || record.bodyPart;
         groupKey = `${regionId}-${record.side || ''}`;
@@ -237,10 +242,11 @@ defineAppMethods({
       if (side === 'bilateral' || side === '雙眼') return '雙眼';
       return '';
     }
-    if (normSys === 'body') {
-      if (side === 'left' || side === '左側') return '左側';
-      if (side === 'right' || side === '右側') return '右側';
-      if (['mid', 'center', 'midline', '中線'].includes(side)) return '中線';
+    if (normSys === 'body' || normSys === 'face') {
+      const isEn = window.I18N && window.I18N.lang() === 'en';
+      if (side === 'left' || side === '左側') return isEn ? 'Left (L)' : '左側 (L)';
+      if (side === 'right' || side === '右側') return isEn ? 'Right (R)' : '右側 (R)';
+      if (['mid', 'center', 'midline', '中線'].includes(side)) return isEn ? 'Midline' : '中線';
       return '';
     }
     return '';
@@ -278,7 +284,10 @@ defineAppMethods({
       const sideText = this.getSideLabel(group.system, group.structureSide);
       const structName = group.structureName || '';
       const alreadyHasSide = Boolean(sideText && structName.includes(sideText));
-      const sideBadge = (sideText && !alreadyHasSide) ? `<span class="structure-location">${escapeHtml(sideText)}</span>` : '';
+      const sideClass = (group.structureSide === 'right' || group.structureSide === 'left' || group.structureSide === 'mid')
+        ? ` structure-location--${group.structureSide}`
+        : '';
+      const sideBadge = (sideText && !alreadyHasSide) ? `<span class="structure-location${sideClass}">${escapeHtml(sideText)}</span>` : '';
 
       headerDiv.innerHTML = `
         <span class="structure-name">${escapeHtml(structName)}</span>
@@ -294,6 +303,10 @@ defineAppMethods({
       group.records.forEach((record) => {
         const itemDiv = document.createElement('div');
         itemDiv.className = 'record-item';
+        if (record.annotationId) {
+          itemDiv.dataset.annotationId = record.annotationId;
+        }
+        itemDiv.dataset.system = group.system;
 
         const timestamp = this.formatTimestamp(record.createdAt || record.timestamp);
 
@@ -302,39 +315,68 @@ defineAppMethods({
         const showSide = recordSideLabel && record.side !== group.structureSide;
         const sideBadge = showSide ? ` <span class="record-item__side">(${escapeHtml(recordSideLabel)})</span>` : '';
 
-        let html = `<div class="record-item__title">⏰ ${escapeHtml(timestamp)}${sideBadge}</div>`;
+        const locateLabel = window.I18N ? window.I18N.t('record.locate') : '在圖上定位';
+        const editLabel = window.I18N ? window.I18N.t('record.edit') : '編輯';
+        const deleteLabel = window.I18N ? window.I18N.t('record.delete') : '刪除';
+
+        let html = `
+          <div class="record-item__header-row">
+            <div class="record-item__title">⏰ ${escapeHtml(timestamp)}${sideBadge}</div>
+            <div class="record-item__actions">
+              <button type="button" class="record-action-btn record-action-btn--locate" title="${escapeHtml(locateLabel)}" aria-label="${escapeHtml(locateLabel)}">
+                <i class="fas fa-crosshairs"></i>
+              </button>
+              ${record.annotationId ? `
+                <button type="button" class="record-action-btn record-action-btn--edit" title="${escapeHtml(editLabel)}" aria-label="${escapeHtml(editLabel)}">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button type="button" class="record-action-btn record-action-btn--delete" title="${escapeHtml(deleteLabel)}" aria-label="${escapeHtml(deleteLabel)}">
+                  <i class="fas fa-trash-alt"></i>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
 
         // 處理疾病信息或操作類型
         if (record.operationType) {
-          // 身體系統操作記錄
-          const operationTypes = {
-            'surgery': '手術',
-            'therapy': '治療',
-            'procedure': '程序',
-            'examination': '檢查',
-            'medication': '用藥',
-            'other': '其他'
+          // 身體／臉部系統處置記錄
+          const opKeyMap = {
+            'injection': 'face.typeInjection',
+            'laser': 'face.typeLaser',
+            'thread': 'face.typeThread',
+            'derm': 'face.typeDerm',
+            'surgery': 'body.typeSurgery',
+            'therapy': 'body.typeTreatment',
+            'procedure': 'body.typeProcedure',
+            'examination': 'body.typeExam',
+            'medication': 'body.typeMedication',
+            'other': 'body.typeOther'
           };
-          const operationName = operationTypes[record.operationType] || record.operationType;
-          html += `<div class="record-item__disease">🏥 ${escapeHtml(operationName)}</div>`;
+          const opKey = opKeyMap[record.operationType];
+          const operationName = (opKey && window.I18N) ? window.I18N.t(opKey) : record.operationType;
+          const shortTagBadge = record.shortTag ? ` <span class="record-item__short-tag">${escapeHtml(record.shortTag)}</span>` : '';
+          html += `<div class="record-item__disease">🏥 ${escapeHtml(operationName)}${shortTagBadge}</div>`;
           if (record.description) {
             html += `<div class="record-item__description">📋 ${escapeHtml(record.description)}</div>`;
           }
         } else if (record.diseases && Array.isArray(record.diseases)) {
           // 牙齒和眼睛系統疾病記錄
           if (record.diseases.length > 0) {
-            const disease = record.diseases[0];  // 只取第一個疾病
-            let diseaseText = '';
-            if (typeof disease === 'object' && disease.name) {
-              diseaseText = escapeHtml(disease.name);
-              if (disease.id) {
-                diseaseText += ` (${escapeHtml(disease.id)})`;
+            const isEn = window.I18N && window.I18N.lang() === 'en';
+            const diseaseParts = record.diseases.map(disease => {
+              if (typeof disease === 'object' && disease.name) {
+                const name = (isEn && disease.nameEn) ? disease.nameEn : disease.name;
+                const code = disease.icd10 || disease.id || '';
+                return code ? `${escapeHtml(name)} (${escapeHtml(code)})` : escapeHtml(name);
               }
-            } else if (typeof disease === 'string') {
-              diseaseText = escapeHtml(disease);
-            }
-            if (diseaseText) {
-              html += `<div class="record-item__disease">🏥 ${diseaseText}</div>`;
+              return typeof disease === 'string' ? escapeHtml(disease) : '';
+            }).filter(Boolean);
+            if (diseaseParts.length > 0) {
+              const surfacesText = (Array.isArray(record.toothSurfaces) && record.toothSurfaces.length > 0)
+                ? ` <span class="record-item__surfaces">[${escapeHtml(record.toothSurfaces.join('/'))}]</span>`
+                : '';
+              html += `<div class="record-item__disease">🏥 ${diseaseParts.join(isEn ? ', ' : '、')}${surfacesText}</div>`;
             }
           }
         }
@@ -346,6 +388,38 @@ defineAppMethods({
         }
 
         itemDiv.innerHTML = html;
+
+        // 點擊卡片主體或定位按鈕 → 在左側解剖圖反向高亮該結構
+        itemDiv.addEventListener('click', () => {
+          this.highlightRecordOnDiagram(record);
+        });
+
+        const locateBtn = itemDiv.querySelector('.record-action-btn--locate');
+        if (locateBtn) {
+          locateBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.highlightRecordOnDiagram(record);
+          });
+        }
+
+        const editBtn = itemDiv.querySelector('.record-action-btn--edit');
+        if (editBtn && record.annotationId) {
+          editBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (typeof this.editRecord === 'function') {
+              this.editRecord(record.annotationId);
+            }
+          });
+        }
+
+        const deleteBtn = itemDiv.querySelector('.record-action-btn--delete');
+        if (deleteBtn && record.annotationId) {
+          deleteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.deleteRecordItem(record.annotationId);
+          });
+        }
+
         itemsDiv.appendChild(itemDiv);
       });
 
@@ -353,6 +427,89 @@ defineAppMethods({
       container.appendChild(groupDiv);
     });
 
+  },
+
+  /**
+   * 反向高亮：點擊右側病歷項目時在左側 SVG 解剖圖定位並閃爍提示
+   * @param {object} record - 病歷標註物件
+   */
+  async highlightRecordOnDiagram(record) {
+    if (!record) return;
+    const normSys = RecordManager.resolveSystem ? RecordManager.resolveSystem(record) : RecordManager.normalizeSystem(record.system);
+    let targetEl = null;
+
+    if (normSys === 'teeth') {
+      const fdi = Number(record.fdiNumber || record.fdi);
+      if (!fdi) return;
+      const isPrimary = fdi >= 51;
+      const neededType = isPrimary ? 'primary' : 'permanent';
+      if ((isPrimary && this.currentSystemId !== 'primary_teeth') || (!isPrimary && this.currentSystemId !== 'teeth')) {
+        if (typeof this.handleTeethTypeChange === 'function') {
+          this.handleTeethTypeChange(neededType);
+        }
+      }
+      if (this.odontogram && typeof this.odontogram.select === 'function') {
+        this.odontogram.select(fdi, { silent: true });
+        targetEl = document.querySelector(`#odontogram-view .tooth[data-fdi="${fdi}"]`);
+      }
+    } else if (normSys === 'eye') {
+      const resolved = (typeof AnatomyMapping !== 'undefined' && AnatomyMapping.resolveEye)
+        ? AnatomyMapping.resolveEye(record)
+        : { key: record.structureType || record.structureId, side: record.side };
+      if (resolved.side && resolved.side !== this.selectedEye && (resolved.side === 'left' || resolved.side === 'right')) {
+        if (typeof this.switchEyeSide === 'function') {
+          this.switchEyeSide(resolved.side);
+        }
+      }
+      if (resolved.key && this.eyeDiagram && typeof this.eyeDiagram.select === 'function') {
+        this.eyeDiagram.select(resolved.key, { silent: true });
+        targetEl = document.querySelector(`#eye-diagram-view [data-structure="${resolved.key}"]`);
+      }
+    } else if (normSys === 'body') {
+      const regionId = (typeof AnatomyMapping !== 'undefined' && AnatomyMapping.resolveBody)
+        ? (AnatomyMapping.resolveBody(record) || record.bodyRegionId || record.bodyPart)
+        : (record.bodyRegionId || record.bodyPart);
+      if (regionId && this.bodyMap && typeof this.bodyMap.select === 'function') {
+        this.bodyMap.select(regionId, undefined, { silent: true });
+        targetEl = document.querySelector(`#body-map-view .region[data-region="${regionId}"]`);
+      }
+    } else if (normSys === 'face') {
+      const regionId = record.faceRegionId;
+      if (regionId && this.faceMap && typeof this.faceMap.select === 'function') {
+        this.faceMap.select(regionId, { silent: true });
+        targetEl = document.querySelector(`#face-map-view .face-region[data-region="${regionId}"]`);
+      }
+    }
+
+    if (targetEl) {
+      targetEl.classList.remove('is-flash-highlight');
+      void targetEl.getBoundingClientRect();
+      targetEl.classList.add('is-flash-highlight');
+      setTimeout(() => targetEl.classList.remove('is-flash-highlight'), 1200);
+    }
+  },
+
+  /**
+   * 刪除單筆病歷記錄並刷新介面
+   * @param {string} annotationId - 標註 ID
+   */
+  async deleteRecordItem(annotationId) {
+    if (!annotationId || !this.recordManager) return;
+    const deleted = this.recordManager.deleteAnnotation(annotationId);
+    if (!deleted) return;
+
+    if (typeof this.refreshOdontogramRecords === 'function') this.refreshOdontogramRecords();
+    if (typeof this.refreshEyeDiagramRecords === 'function') this.refreshEyeDiagramRecords();
+    if (typeof this.refreshBodyMapRecords === 'function') this.refreshBodyMapRecords();
+    if (typeof this.refreshFaceMapRecords === 'function') this.refreshFaceMapRecords();
+    await this.loadAndDisplayRecords();
+    if (this.recordStatistics) {
+      this.recordStatistics.updateDisplay();
+    }
+    if (typeof this.notifyHostChange === 'function') {
+      this.notifyHostChange();
+    }
+    showNotification(window.I18N ? window.I18N.t('notify.deleteSuccess') : '已刪除該筆病歷', 'info');
   },
 
   /**
@@ -408,6 +565,8 @@ defineAppMethods({
             systemKey = 'eye';
           } else if (this.currentSystemId === 'body') {
             systemKey = 'body';
+          } else if (this.currentSystemId === 'face') {
+            systemKey = 'face';
           } else if (this.currentSystemId === 'teeth' || this.currentSystemId === 'primary_teeth') {
             systemKey = 'teeth';
           }

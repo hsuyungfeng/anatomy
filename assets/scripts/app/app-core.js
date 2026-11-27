@@ -21,6 +21,9 @@ class MedicalRecordApp {
     this.isReferenceImageMode = false;
     this.toothNames = null;
     this.svgViewport = null;
+    this.currentFaceMode = 'aesthetic';
+    this.faceMirrorEnabled = true;
+    this.isFaceBatchModal = false;
 
     this.init();
   }
@@ -51,9 +54,17 @@ class MedicalRecordApp {
       // 載入初始圖像
       await this.loadSystemImage(this.currentSystemId);
       this.updateTeethSubTabs(this.currentSystemId);
+      if (typeof this.updateFaceSubTabs === 'function') {
+        this.updateFaceSubTabs(this.currentSystemId);
+      }
 
       // 初始加載病例列表（分組顯示）
       await this.loadAndDisplayRecords();
+
+      // 初始化臨床整合工具、多個案管理、衛教模式與 DoctorConsultation 橋接
+      if (typeof this.initClinicalAndEducationFeatures === 'function') {
+        this.initClinicalAndEducationFeatures();
+      }
 
       dispatchEvent('app:ready');
     } catch (error) {
@@ -183,7 +194,8 @@ class MedicalRecordApp {
       teeth: { view: '#odontogram-view', selector: '.tooth.is-selected', render: 'renderOdontogram', diagram: 'odontogram' },
       primary_teeth: { view: '#odontogram-view', selector: '.tooth.is-selected', render: 'renderOdontogram', diagram: 'odontogram' },
       eye: { view: '#eye-diagram-view', selector: '.structure.is-selected', render: 'renderEyeDiagram', diagram: 'eyeDiagram' },
-      body: { view: '#body-map-view', selector: '.region.is-selected', render: 'renderBodyMap', diagram: 'bodyMap' }
+      body: { view: '#body-map-view', selector: '.region.is-selected', render: 'renderBodyMap', diagram: 'bodyMap' },
+      face: { view: '#face-map-view', selector: '.face-region.is-selected', render: 'renderFaceMap', diagram: 'faceMap' }
     };
     const cfg = systems[this.currentSystemId];
     if (!cfg || typeof this[cfg.render] !== 'function') return;
@@ -203,6 +215,8 @@ class MedicalRecordApp {
         diagram.select(Number(selected.fdi), { silent: true });
       } else if (cfg.diagram === 'eyeDiagram') {
         diagram.select(selected.structure, { silent: true });
+      } else if (cfg.diagram === 'faceMap') {
+        diagram.select(selected.region, { silent: true });
       } else {
         diagram.select(selected.region, selected.view, { silent: true });
       }
@@ -240,6 +254,14 @@ class MedicalRecordApp {
     if (this.diseaseForm) {
       this.diseaseForm.updateLanguageDisplay();
     }
+
+    // 同步個案清單預設標籤與衛教面板語言
+    if (typeof this.refreshEncounterSelector === 'function') {
+      this.refreshEncounterSelector();
+    }
+    if (this.appMode === 'education' && typeof this.renderEducationOverview === 'function') {
+      this.renderEducationOverview();
+    }
   }
   /**
    * 加載資料檔案
@@ -275,6 +297,11 @@ class MedicalRecordApp {
     if (typeof BodyOperationForm !== 'undefined') {
       this.bodyOperationForm = new BodyOperationForm();
       this.bodyOperationForm.init();
+    }
+
+    // 臉部處置／醫美／小手術表單
+    if (typeof FaceProcedureForm !== 'undefined') {
+      this.faceProcedureForm = new FaceProcedureForm();
     }
 
     // 預先加載身體系統數據（用於手動選擇器）
@@ -494,6 +521,48 @@ class MedicalRecordApp {
         this.toggleReferenceImage();
       });
     }
+
+    // 臉部子標籤頁切換
+    $$('#face-sub-tabs .sub-tab, #face-sub-tabs .face-tab').forEach(tab => {
+      tab.addEventListener('click', (e) => {
+        const mode = e.currentTarget.dataset.faceMode;
+        if (mode && typeof this.handleFaceModeChange === 'function') {
+          this.handleFaceModeChange(mode);
+        }
+      });
+    });
+
+    // 臉部醫美雙側鏡像開關
+    const mirrorBtn = $('#face-mirror-toggle');
+    if (mirrorBtn) {
+      mirrorBtn.addEventListener('click', () => {
+        this.faceMirrorEnabled = !this.faceMirrorEnabled;
+        mirrorBtn.setAttribute('aria-pressed', this.faceMirrorEnabled ? 'true' : 'false');
+        if (this.faceMap && typeof this.faceMap.setMirror === 'function') {
+          this.faceMap.setMirror(this.faceMirrorEnabled);
+        }
+      });
+    }
+
+    // 臉部醫美批次填寫
+    const faceBatchOpenBtn = $('#face-batch-open-btn');
+    if (faceBatchOpenBtn) {
+      faceBatchOpenBtn.addEventListener('click', () => {
+        if (typeof this.openFaceBatchModal === 'function') {
+          this.openFaceBatchModal();
+        }
+      });
+    }
+
+    // 臉部醫美清空選取
+    const faceBatchClearBtn = $('#face-batch-clear-btn');
+    if (faceBatchClearBtn) {
+      faceBatchClearBtn.addEventListener('click', () => {
+        if (this.faceMap && typeof this.faceMap.clearSelection === 'function') {
+          this.faceMap.clearSelection();
+        }
+      });
+    }
   }
   /**
    * 處理系統標籤頁點擊
@@ -510,6 +579,11 @@ class MedicalRecordApp {
     // 顯示或隱藏牙齒子標籤頁
     this.updateTeethSubTabs(systemId, true);
 
+    // 顯示或隱藏臉部子標籤頁
+    if (typeof this.updateFaceSubTabs === 'function') {
+      this.updateFaceSubTabs(systemId, true);
+    }
+
     // 顯示或隱藏眼睛資訊面板
     if (systemId === 'eye') {
       this.toggleEyeInfoPanel(true);
@@ -522,6 +596,11 @@ class MedicalRecordApp {
 
     // 切換系統
     await this.loadSystemImage(systemId);
+
+    // 若處於衛教模式，更新對應系統圖例
+    if (this.appMode === 'education' && typeof this.renderEducationOverview === 'function') {
+      this.renderEducationOverview();
+    }
   }
   /**
    * 更新牙齒子標籤頁可見性
@@ -617,17 +696,19 @@ class MedicalRecordApp {
         if (eyeSvg && eyeSvg !== currentSvgContainer) eyeSvg.hidden = true;
         const bodySvg = document.getElementById('body-map-view');
         if (bodySvg && bodySvg !== currentSvgContainer) bodySvg.hidden = true;
+        const faceSvg = document.getElementById('face-map-view');
+        if (faceSvg && faceSvg !== currentSvgContainer) faceSvg.hidden = true;
 
         currentSvgContainer.hidden = false;
         if (canvas) canvas.style.display = 'none';
 
         if (toggleBtn) {
-          toggleBtn.hidden = false;
+          toggleBtn.hidden = (systemId === 'face');
           toggleBtn.setAttribute('aria-pressed', 'false');
           toggleBtn.textContent = window.I18N ? window.I18N.t('toolbar.reference') : '參考圖';
-          if (systemId === 'primary_teeth') {
+          if (systemId === 'primary_teeth' || systemId === 'face') {
             toggleBtn.disabled = true;
-            toggleBtn.setAttribute('title', window.I18N ? window.I18N.t('notify.primaryNoRef') : '乳牙沒有參考圖');
+            toggleBtn.setAttribute('title', window.I18N ? window.I18N.t('notify.primaryNoRef') : '無參考圖');
           } else {
             toggleBtn.disabled = false;
             toggleBtn.setAttribute('title', (window.I18N && window.I18N.lang() === 'en') ? 'Toggle reference image' : '切換參考圖');
@@ -642,6 +723,8 @@ class MedicalRecordApp {
           await this.renderEyeDiagram();
         } else if (systemId === 'body' && typeof this.renderBodyMap === 'function') {
           await this.renderBodyMap();
+        } else if (systemId === 'face' && typeof this.renderFaceMap === 'function') {
+          await this.renderFaceMap();
         }
       } else {
         this.isReferenceImageMode = false;
@@ -650,6 +733,8 @@ class MedicalRecordApp {
         if (eyeSvg) eyeSvg.hidden = true;
         const bodySvg = document.getElementById('body-map-view');
         if (bodySvg) bodySvg.hidden = true;
+        const faceSvg = document.getElementById('face-map-view');
+        if (faceSvg) faceSvg.hidden = true;
 
         if (canvas) {
           canvas.style.display = 'block';
@@ -665,8 +750,8 @@ class MedicalRecordApp {
         }
       }
 
-      // 載入底層圖像（乳牙無底層圖檔，跳過）
-      if (systemId !== 'primary_teeth') {
+      // 載入底層圖像（乳牙與臉部純 SVG 系統無底層點陣圖檔，跳過）
+      if (systemId !== 'primary_teeth' && systemId !== 'face') {
         const system = this.anatomicalSystems.systems.find(
           s => s.id === systemId
         );
@@ -786,6 +871,9 @@ class MedicalRecordApp {
     }
     if (this.currentSystemId === 'body') {
       return document.getElementById('body-map-view');
+    }
+    if (this.currentSystemId === 'face') {
+      return document.getElementById('face-map-view');
     }
     return null;
   }

@@ -38,7 +38,6 @@ def test_precache_covers_index_assets(browser=None, base_url: str = ""):
     # 包含的 CDN 資源
     expected_cdns = [
         "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css",
-        "https://cdn.jsdelivr.net/npm/tesseract.js@6",
         "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js",
     ]
 

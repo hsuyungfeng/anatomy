@@ -138,6 +138,7 @@ def test_backup_contains_saved_record(browser, base_url: str):
         target_id = saved_records[0].get("annotationId")
         assert target_id, f"儲存記錄缺少 annotationId: {saved_records[0]}"
 
+        page.click("#more-actions-btn")
         with page.expect_download() as download_info:
             page.click("#backup-btn")
         download = download_info.value
@@ -306,6 +307,7 @@ def test_clear_all_clears_list(browser, base_url: str):
 
         # 接受 confirm 並點擊清除全部
         page.on("dialog", lambda d: d.accept())
+        page.click("#more-actions-btn")
         page.click("#clear-records-btn")
         page.wait_for_timeout(500)
 
@@ -481,6 +483,7 @@ def test_export_csv_contains_saved(browser, base_url: str):
 
         disease_name = _save_teeth_record(page)
 
+        page.click("#more-actions-btn")
         with page.expect_download() as download_info:
             page.click("#export-csv-btn")
         download = download_info.value
