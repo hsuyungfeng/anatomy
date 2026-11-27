@@ -9,6 +9,7 @@
       "diseases": [
         {
           "id": "dental_caries",
+          "icd10": "K02.9",
           "name": "齲齒（蛀牙）",
           "nameEn": "Dental Caries",
           "description": "牙齒硬組織被酸蝕形成的病變，是最常見的牙科疾病。",
@@ -22,6 +23,7 @@
         },
         {
           "id": "pulpitis",
+          "icd10": "K04.0",
           "name": "牙髓炎",
           "nameEn": "Pulpitis",
           "description": "牙髓組織的炎症，常由齲齒引起，表現為牙痛。",
@@ -34,6 +36,7 @@
         },
         {
           "id": "periodontitis",
+          "icd10": "K05.30",
           "name": "牙周炎",
           "nameEn": "Periodontitis",
           "description": "牙周組織的慢性炎症，導致牙齦退縮和牙齒鬆動。",
@@ -46,6 +49,7 @@
         },
         {
           "id": "gingivitis",
+          "icd10": "K05.10",
           "name": "牙齦炎",
           "nameEn": "Gingivitis",
           "description": "牙齦的炎症，通常由牙菌斑引起。",
@@ -58,6 +62,7 @@
         },
         {
           "id": "tooth_sensitivity",
+          "icd10": "K03.89",
           "name": "牙本質敏感",
           "nameEn": "Dentin Hypersensitivity",
           "description": "牙本質暴露導致的牙齒敏感疼痛。",
@@ -69,6 +74,7 @@
         },
         {
           "id": "tooth_wear",
+          "icd10": "K03.0",
           "name": "牙齒磨損",
           "nameEn": "Tooth Wear",
           "description": "牙齒表面的進行性損失。",
@@ -81,6 +87,7 @@
         },
         {
           "id": "tooth_discoloration",
+          "icd10": "K03.7",
           "name": "牙齒變色",
           "nameEn": "Tooth Discoloration",
           "description": "牙齒顏色異常改變。",
@@ -93,6 +100,7 @@
         },
         {
           "id": "periapical_lesion",
+          "icd10": "K04.7",
           "name": "根尖病灶",
           "nameEn": "Periapical Lesion",
           "description": "牙根尖周圍的病變。",
@@ -114,6 +122,7 @@
       "diseases": [
         {
           "id": "conjunctivitis",
+          "icd10": "H10.9",
           "name": "結膜炎",
           "nameEn": "Conjunctivitis",
           "description": "眼睛表面膜的發炎，可能由病毒、細菌或過敏引起。",
@@ -138,6 +147,7 @@
         },
         {
           "id": "corneal_ulcer",
+          "icd10": "H16.009",
           "name": "角膜潰瘍",
           "nameEn": "Corneal Ulcer",
           "description": "角膜上的開放性病灶，可能由感染或眼部損傷引起，是眼科急症。",
@@ -157,6 +167,7 @@
         },
         {
           "id": "cataract",
+          "icd10": "H26.9",
           "name": "白內障",
           "nameEn": "Cataract",
           "description": "眼球水晶體變濁，導致視力下降。常見於老年人。",
@@ -181,6 +192,7 @@
         },
         {
           "id": "glaucoma",
+          "icd10": "H40.9",
           "name": "青光眼",
           "nameEn": "Glaucoma",
           "description": "眼內壓升高導致視神經損傷和視野缺損。是導致不可逆性失明的主要原因。",
@@ -205,6 +217,7 @@
         },
         {
           "id": "refractive_error",
+          "icd10": "H52.7",
           "name": "屈光不正",
           "nameEn": "Refractive Error",
           "description": "眼睛不能正確聚焦光線，導致視力模糊。是最常見的視力問題。",
@@ -234,6 +247,7 @@
         },
         {
           "id": "dry_eye",
+          "icd10": "H04.129",
           "name": "乾眼症",
           "nameEn": "Dry Eye Syndrome",
           "description": "淚液分泌不足或淚膜穩定性下降，導致眼睛不適和視力波動。",
@@ -253,6 +267,7 @@
         },
         {
           "id": "age_related_macular_degeneration",
+          "icd10": "H35.30",
           "name": "年齡相關黃斑變性",
           "nameEn": "Age-Related Macular Degeneration (AMD)",
           "description": "黃斑部退化導致中心視力喪失。是老年人視力喪失的主要原因。",
@@ -272,6 +287,7 @@
         },
         {
           "id": "retinal_detachment",
+          "icd10": "H33.009",
           "name": "視網膜脫離",
           "nameEn": "Retinal Detachment",
           "description": "視網膜從眼球後部分離，可能導致永久性視力喪失。是眼科急症。",
@@ -300,18 +316,21 @@
       "diseases": [
         {
           "id": "laceration",
+          "icd10": "T14.8",
           "name": "撕裂傷",
           "nameEn": "Laceration",
           "subcategories": []
         },
         {
           "id": "bruise",
+          "icd10": "T14.90",
           "name": "瘀傷",
           "nameEn": "Bruise",
           "subcategories": []
         },
         {
           "id": "burn",
+          "icd10": "T30.0",
           "name": "燒傷",
           "nameEn": "Burn",
           "subcategories": [
@@ -322,42 +341,49 @@
         },
         {
           "id": "fracture",
+          "icd10": "T14.8",
           "name": "骨折",
           "nameEn": "Fracture",
           "subcategories": []
         },
         {
           "id": "abrasion",
+          "icd10": "T14.8",
           "name": "擦傷",
           "nameEn": "Abrasion",
           "subcategories": []
         },
         {
           "id": "edema",
+          "icd10": "R60.9",
           "name": "浮腫",
           "nameEn": "Edema",
           "subcategories": []
         },
         {
           "id": "erythema",
+          "icd10": "L53.9",
           "name": "紅斑",
           "nameEn": "Erythema",
           "subcategories": []
         },
         {
           "id": "tenderness",
+          "icd10": "R52",
           "name": "壓痛",
           "nameEn": "Tenderness",
           "subcategories": []
         },
         {
           "id": "scar",
+          "icd10": "L90.5",
           "name": "疤痕",
           "nameEn": "Scar",
           "subcategories": []
         },
         {
           "id": "rash",
+          "icd10": "R21",
           "name": "皮疹",
           "nameEn": "Rash",
           "subcategories": [

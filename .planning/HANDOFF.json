@@ -1,0 +1,34 @@
+{
+  "version": "1.0",
+  "pausedAt": "2026-11-27T19:13:30+08:00",
+  "project": "anatomy",
+  "branch": "feat/phase-11-clinical-education",
+  "currentPhase": "phase-12",
+  "status": "phase-12-complete-ready-for-merge-and-integration",
+  "testBaseline": {
+    "command": "python3 doc/tests/run_all.py --with-snapshot",
+    "passed": 87,
+    "failed": 0,
+    "skipped": 0,
+    "prototypeMethods": 92,
+    "cacheVersion": "anatomy-v37"
+  },
+  "completedWork": [
+    "Phase 11: Archived legacy scripts to doc/archive/, removed Tesseract CDN, fixed header HTML",
+    "Phase 11: Modern Web Guidance UI redesign (single-row actions + Popover overflow + Container Queries)",
+    "Phase 11: Record edit/delete, reverse SVG highlight, multi-encounter (Zero PHI), HIS/SOAP copy, ICD-10-CM codes",
+    "Phase 11: Custom & Host-injected clinical presets, PNG export, centered enlarged Education modal with direct drawing canvas",
+    "Phase 11: DoctorConsultation integration spec (APIconnect.md) and postMessage bridge",
+    "Phase 12: Independent Face system with dual sub-tabs (Aesthetic 31-zone bilateral multi-select batch + Totalizer; Surgical 10-unit 15-zone single-click R/L safety)",
+    "Phase 12: RecordManager.addAnnotationsBatch single-write persistence and FaceMap.resolveFaceMode legacy compatibility"
+  ],
+  "nextSteps": [
+    "Review and merge feat/phase-11-clinical-education into master when ready",
+    "Integrate iframe + postMessage bridge into https://doctor-toolbox.com/DoctorConsultation per APIconnect.md",
+    "Optional: Add doc/tools/demo-host.html simulator to test ANATOMY_INIT and ANATOMY_SAVE locally"
+  ],
+  "notes": [
+    "Local preview server may be running on port 8000 (use http://127.0.0.1:8000/?system=face to bypass localhost old Service Worker cache)",
+    "All changes adhere to Zero PHI and escapeHtml XSS protection rules"
+  ]
+}

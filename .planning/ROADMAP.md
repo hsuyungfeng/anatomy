@@ -219,3 +219,27 @@
 | 10 | 版面／時間戳／英文介面 | ✓ Complete |
 
 **Milestone:** Complete ✓
+
+
+---
+
+## Phase 11: 臨床實戰工具、衛教模式與 DoctorConsultation 對接
+
+**Goal:** 清理技術債、精簡現代化 UI（Popover/Container Queries）、新增多個案與 HIS/SOAP 摘要、ICD-10-CM 補齊、自訂與 Host 快捷範本、衛教中央放大視窗與畫筆、以及 `APIconnect.md` 對接規格。
+
+**Status:** ✓ Complete（2026-11-27，於分支 `feat/phase-11-clinical-education`，84/84 測試通過）
+
+---
+
+## Phase 12: 臉部系統雙子分頁（醫美多選雙側批次 ＋ 外科 10 大區單點防呆）
+
+**Goal:** 比照牙齒系統雙子分頁，在「✨ 臉部系統」下拆分 `💉 醫美微整 (Aesthetic)`（預設雙側鏡像、先多選再批次填寫不同課程與 Totalizer）與 `🩹 外科／一般處置 (Surgical)`（González-Ulloa 精簡 10 大區、單側左右防呆 5 秒速記）。
+
+**Workflow:** Herdr Multi-Agent Orchestration — Planner (`agy` Gemini 4 Neon) → PlanChecker (`Claude`) → Executor (`agy` Gemini 3.8 Flash) → Tester (`Hermes`)
+
+**Status:** ✓ Complete（2026-11-27，經 PlanChecker Claude 核准、Executor Gemini 3.8 Flash 實作、Tester Hermes 獨立驗收 87/87 通過）
+
+**Plans:** 3 plans（依序執行）
+- [x] 12-01-PLAN.md — 臉部雙子分頁端到端測試（TDD 紅燈，FACE-01～05）
+- [x] 12-02-PLAN.md — 子分頁 1：醫美微整（預設雙側鏡像、多部位批次回填、Totalizer）
+- [x] 12-03-PLAN.md — 子分頁 2：外科／一般處置 10 大區、收尾與全套回歸驗證
