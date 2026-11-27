@@ -58,6 +58,25 @@
   const REGION_MAP = {};
   REGIONS.forEach(r => { REGION_MAP[r.id] = r; });
 
+  const SURGICAL_REGIONS = [
+    { id: 'face-surg-forehead', nameZh: '額部', nameEn: 'Forehead', side: 'mid', pair: null, cx: 240, cy: 114, path: 'M150,138 C160,70 240,64 330,138 C280,154 200,154 150,138 Z' },
+    { id: 'face-surg-temple-r', nameZh: '右太陽穴', nameEn: 'Right Temple', side: 'right', pair: null, cx: 132, cy: 164, path: 'M114,142 C126,134 148,142 148,168 L142,204 C122,200 114,174 114,142 Z' },
+    { id: 'face-surg-temple-l', nameZh: '左太陽穴', nameEn: 'Left Temple', side: 'left', pair: null, cx: 348, cy: 164, path: 'M332,168 C332,142 354,134 366,142 C366,174 358,200 338,204 L332,168 Z' },
+    { id: 'face-surg-periorbital-r', nameZh: '右眼周', nameEn: 'Right Periorbital', side: 'right', pair: null, cx: 184, cy: 200, path: 'M148,168 C184,152 222,166 220,188 L218,228 C184,236 150,224 148,198 Z' },
+    { id: 'face-surg-periorbital-l', nameZh: '左眼周', nameEn: 'Left Periorbital', side: 'left', pair: null, cx: 296, cy: 200, path: 'M260,188 C258,166 296,152 332,168 L332,198 C330,224 296,236 262,228 Z' },
+    { id: 'face-surg-nose', nameZh: '鼻部', nameEn: 'Nose', side: 'mid', pair: null, cx: 240, cy: 246, path: 'M220,184 L260,184 L268,284 C256,298 224,298 212,284 Z' },
+    { id: 'face-surg-cheek-r', nameZh: '右臉頰', nameEn: 'Right Cheek', side: 'right', pair: null, cx: 164, cy: 298, path: 'M126,212 L212,234 L212,328 C168,348 132,330 124,284 Z' },
+    { id: 'face-surg-cheek-l', nameZh: '左臉頰', nameEn: 'Left Cheek', side: 'left', pair: null, cx: 316, cy: 298, path: 'M268,234 L354,212 L356,284 C348,330 312,348 268,328 Z' },
+    { id: 'face-surg-lips', nameZh: '唇部', nameEn: 'Lips', side: 'mid', pair: null, cx: 240, cy: 344, path: 'M200,332 C222,318 258,318 280,332 C276,368 204,368 200,332 Z' },
+    { id: 'face-surg-chin', nameZh: '下巴', nameEn: 'Chin', side: 'mid', pair: null, cx: 240, cy: 406, path: 'M204,374 C224,368 256,368 276,374 C272,434 208,434 204,374 Z' },
+    { id: 'face-surg-jaw-r', nameZh: '右下顎', nameEn: 'Right Jaw', side: 'right', pair: null, cx: 158, cy: 396, path: 'M126,346 L200,366 L196,428 C158,424 130,392 126,346 Z' },
+    { id: 'face-surg-jaw-l', nameZh: '左下顎', nameEn: 'Left Jaw', side: 'left', pair: null, cx: 322, cy: 396, path: 'M280,366 L354,346 C350,392 322,424 284,428 Z' },
+    { id: 'face-surg-ear-r', nameZh: '右耳', nameEn: 'Right Ear', side: 'right', pair: null, cx: 98, cy: 256, path: 'M108,214 C84,218 86,258 88,296 C100,298 108,276 108,214 Z' },
+    { id: 'face-surg-ear-l', nameZh: '左耳', nameEn: 'Left Ear', side: 'left', pair: null, cx: 382, cy: 256, path: 'M372,214 C396,218 394,258 392,296 C380,298 372,276 372,214 Z' },
+    { id: 'face-surg-neck', nameZh: '頸部', nameEn: 'Neck', side: 'mid', pair: null, cx: 240, cy: 476, path: 'M176,442 C210,454 270,454 304,442 L312,508 L168,508 Z' }
+  ];
+  SURGICAL_REGIONS.forEach(r => { REGION_MAP[r.id] = r; });
+
   function el(name, attrs = {}, parent = null) {
     const node = document.createElementNS(SVG_NS, name);
     Object.entries(attrs).forEach(([k, v]) => {
@@ -107,10 +126,15 @@
     el('ellipse', { cx: 294, cy: 202, rx: 22, ry: 8, class: 'face-eye-ref' }, svg);
     el('circle', { cx: 294, cy: 202, r: 5, class: 'face-pupil-ref' }, svg);
 
+    const mode = options.mode || 'aesthetic';
+    const multiSelect = options.multiSelect !== undefined ? Boolean(options.multiSelect) : (mode === 'aesthetic');
+    let mirrorEnabled = options.bilateralMirror !== undefined ? Boolean(options.bilateralMirror) : true;
+    const activeRegions = (mode === 'surgical') ? SURGICAL_REGIONS : REGIONS;
+
     const groups = new Map();
     const badgesLayer = el('g', { class: 'face-badges-layer' }, svg);
 
-    REGIONS.forEach(reg => {
+    activeRegions.forEach(reg => {
       const label = isEn ? reg.nameEn : reg.nameZh;
       const g = el('g', {
         class: `region face-region face-region--${reg.side}`,
@@ -139,9 +163,6 @@
     }, svg);
 
     let selectedId = null;
-    const mode = options.mode || 'aesthetic';
-    const multiSelect = options.multiSelect !== undefined ? Boolean(options.multiSelect) : (mode === 'aesthetic');
-    let mirrorEnabled = options.bilateralMirror !== undefined ? Boolean(options.bilateralMirror) : true;
     const selectedRegionIds = new Set();
 
     function updateSelectionUI() {
@@ -239,6 +260,7 @@
             const pillW = Math.max(32, fullText.length * 8 + 12);
             const pillG = el('g', {
               class: `face-tag-pill face-tag-pill--${side}`,
+              'data-region': id,
               'pointer-events': 'none'
             }, badgesLayer);
             el('rect', {
@@ -305,7 +327,7 @@
       getSelectedRegions,
       clearSelection,
       setMirror,
-      regions: REGIONS.map(r => r.id)
+      regions: activeRegions.map(r => r.id)
     };
   }
 
@@ -329,6 +351,7 @@
     render,
     resolveFaceMode,
     REGIONS,
+    SURGICAL_REGIONS,
     REGION_MAP
   };
 })(typeof window !== 'undefined' ? window : this);

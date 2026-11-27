@@ -232,8 +232,14 @@ defineAppMethods({
   refreshFaceMapRecords() {
     if (!this.faceMap || !this.recordManager) return;
     const records = this.recordManager.getAnnotationsBySystem('face');
+    const currentMode = this.currentFaceMode || 'aesthetic';
     const infoByRegion = {};
     records.forEach(r => {
+      const mode = (typeof FaceMap !== 'undefined' && typeof FaceMap.resolveFaceMode === 'function')
+        ? FaceMap.resolveFaceMode(r)
+        : (r.faceMode || 'aesthetic');
+      if (mode !== currentMode) return;
+
       const regId = r.faceRegionId || r.bodyRegionId;
       if (!regId) return;
       if (!infoByRegion[regId]) {

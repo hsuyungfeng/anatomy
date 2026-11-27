@@ -567,7 +567,8 @@ class RecordManager {
       if (sys === 'face') {
         const sideTag = r.side === 'right' ? '(R)' : r.side === 'left' ? '(L)' : '(Mid)';
         const opZh = opMap[r.operationType] || r.operationType || '處置';
-        const tag = r.shortTag ? ` [${r.shortTag}]` : '';
+        const doseStr = (r.dose && r.unit) ? `${r.dose}${r.unit}` : '';
+        const tag = r.shortTag ? ` [${r.shortTag}]` : (doseStr ? ` [${doseStr}]` : '');
         const desc = r.description ? ` ${r.description}` : '';
         const note = r.notes ? `（備註：${r.notes}）` : '';
         return `[臉部/${opZh}] ${r.locationName || ''} ${sideTag}${tag}:${desc}${note}`;
@@ -610,6 +611,12 @@ class RecordManager {
           assLines.push(`${d.icd10 ? `${d.icd10} ` : ''}${d.name || d.id}${side ? ` (${side})` : ''}`);
         });
         if (r.treatmentNotes) planLines.push(`${side} ${r.locationName || 'Eye'}: ${r.treatmentNotes}`.trim());
+      } else if (sys === 'face') {
+        const side = r.side === 'right' ? 'Right (R)' : r.side === 'left' ? 'Left (L)' : 'Midline (Mid)';
+        const doseStr = (r.dose && r.unit) ? ` [${r.dose}${r.unit}]` : (r.shortTag ? ` [${r.shortTag}]` : '');
+        const opStr = r.operationType || r.procedureType || 'procedure';
+        objLines.push(`Face ${r.locationName || ''} (${side})${doseStr} [${opStr}]: ${r.description || ''}`.trim());
+        if (r.notes) planLines.push(`${r.locationName || 'Face'}: ${r.notes}`);
       } else {
         const side = r.side === 'left' ? 'Left' : r.side === 'right' ? 'Right' : r.side === 'mid' ? 'Midline' : '';
         objLines.push(`Body ${r.locationName || ''}${side ? ` (${side})` : ''} [${r.operationType || 'procedure'}]: ${r.description || ''}`.trim());

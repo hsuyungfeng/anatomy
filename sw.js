@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anatomy-v35';
+const CACHE_NAME = 'anatomy-v37';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',

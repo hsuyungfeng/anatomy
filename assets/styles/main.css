@@ -308,7 +308,8 @@ body {
   display: flex;
 }
 
-.teeth-tab {
+.teeth-tab,
+.face-tab {
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
@@ -324,12 +325,14 @@ body {
   white-space: nowrap;
 }
 
-.teeth-tab:hover {
+.teeth-tab:hover,
+.face-tab:hover {
   color: var(--color-primary);
   background-color: var(--color-bg-primary);
 }
 
-.teeth-tab--active {
+.teeth-tab--active,
+.face-tab--active {
   color: var(--color-primary);
   border-bottom-color: var(--color-primary);
 }

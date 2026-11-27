@@ -474,6 +474,12 @@ defineAppMethods({
         targetEl = document.querySelector(`#body-map-view .region[data-region="${regionId}"]`);
       }
     } else if (normSys === 'face') {
+      const neededFaceMode = (typeof FaceMap !== 'undefined' && typeof FaceMap.resolveFaceMode === 'function')
+        ? FaceMap.resolveFaceMode(record)
+        : (record.faceMode || 'aesthetic');
+      if (this.currentFaceMode !== neededFaceMode && typeof this.handleFaceModeChange === 'function') {
+        this.handleFaceModeChange(neededFaceMode);
+      }
       const regionId = record.faceRegionId;
       if (regionId && this.faceMap && typeof this.faceMap.select === 'function') {
         this.faceMap.select(regionId, { silent: true });

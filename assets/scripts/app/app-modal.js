@@ -201,7 +201,7 @@ defineAppMethods({
       if (operationFormContainer) operationFormContainer.innerHTML = '';
       if (locationDiv) locationDiv.innerHTML = '';
       if (faceFormContainer && this.faceProcedureForm && structureInfo) {
-        faceFormContainer.innerHTML = this.faceProcedureForm.generateFormHTML(structureInfo);
+        faceFormContainer.innerHTML = this.faceProcedureForm.generateFormHTML(structureInfo, { mode: this.currentFaceMode || 'aesthetic' });
         this.faceProcedureForm.bindEvents();
       }
     } else if (this.currentSystemId === 'body') {

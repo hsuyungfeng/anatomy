@@ -26,13 +26,15 @@ class FaceProcedureForm {
     this.currentLanguage = (typeof window !== 'undefined' && window.I18N && window.I18N.lang()) || 'zh';
   }
 
-  generateFormHTML(region) {
+  generateFormHTML(region, options = {}) {
     this.currentLanguage = (typeof window !== 'undefined' && window.I18N && window.I18N.lang()) || 'zh';
     this.currentRegion = region;
     const isEn = this.currentLanguage === 'en';
     const regionName = (isEn && region.nameEn) ? region.nameEn : (region.nameZh || region.name || region.id);
     const side = region.side || 'mid';
-    const hasPair = Boolean(region.pair);
+    const isSurgical = (options && options.mode === 'surgical') || (region && region.id && region.id.startsWith('face-surg-'));
+    const hasPair = !isSurgical && Boolean(region.pair);
+    const defaultType = isSurgical ? 'surgery' : 'injection';
 
     const sideBannerText = side === 'right'
       ? (isEn ? 'Patient Right (R)' : '病患右側 (R)')
@@ -66,14 +68,14 @@ class FaceProcedureForm {
             <span class="required">*</span>
           </label>
           <div class="operation-type-grid">
-            ${this.procedureTypes.map((type, idx) => `
+            ${this.procedureTypes.map((type) => `
               <label class="operation-type-item">
                 <input
                   type="radio"
                   name="face-proc-type"
                   value="${type.id}"
                   class="operation-type-input"
-                  ${idx === 0 ? 'checked' : ''}
+                  ${type.id === defaultType ? 'checked' : ''}
                 >
                 <span class="operation-type-label">
                   ${isEn ? type.name_en : type.name}
@@ -85,12 +87,12 @@ class FaceProcedureForm {
 
         <!-- 圖上短標記（例如 20U / 0.5cc / 拆線 / 冷凍） -->
         <div class="operation-form__section">
-          <label class="operation-form__label" for="face-short-tag">
+          <label class="operation-form__label" for="face-short-tag-input">
             ${isEn ? 'Short Diagram Tag (e.g., 20U, 0.5cc, Suture)' : '圖上短標記（選填，如 20U、0.5cc、拆線、冷凍）'}
           </label>
           <input
             type="text"
-            id="face-short-tag"
+            id="face-short-tag-input"
             class="face-short-tag-input"
             maxlength="12"
             placeholder="${isEn ? 'Shown directly on diagram & PNG export...' : '將直接顯示於臉部圖對應位置與匯出圖片...'}"
@@ -113,13 +115,13 @@ class FaceProcedureForm {
 
         <!-- 醫師補充備註（可選） -->
         <div class="operation-form__section">
-          <label class="operation-form__label" for="face-proc-notes">
+          <label class="operation-form__label" for="notes">
             ${isEn ? 'Follow-up Note (Optional)' : '追蹤備註（可選）'}
           </label>
           <input
             type="text"
-            id="face-proc-notes"
-            class="face-short-tag-input"
+            id="notes"
+            class="face-short-tag-input face-proc-notes"
             placeholder="${isEn ? 'e.g., Review in 2 weeks...' : '例如：2 週後回診微調、勿揉壓...'}"
           >
         </div>
@@ -242,7 +244,7 @@ class FaceProcedureForm {
     const isEn = this.currentLanguage === 'en';
     const errors = [];
     const op = document.querySelector('input[name="face-proc-type"]:checked');
-    const desc = (document.getElementById('face-proc-desc')?.value || '').trim();
+    const desc = (document.getElementById('face-proc-desc')?.value || document.getElementById('notes')?.value || '').trim();
     if (!op) errors.push(isEn ? 'Please select procedure type' : '請選擇處置類別');
     if (!desc) errors.push(isEn ? 'Please enter brief record' : '請輸入簡短處置記錄');
     return { valid: errors.length === 0, errors };
@@ -250,9 +252,9 @@ class FaceProcedureForm {
 
   getFormData() {
     const op = document.querySelector('input[name="face-proc-type"]:checked')?.value || 'other';
-    const shortTag = (document.getElementById('face-short-tag')?.value || '').trim();
-    const description = (document.getElementById('face-proc-desc')?.value || '').trim();
-    const notes = (document.getElementById('face-proc-notes')?.value || '').trim();
+    const shortTag = (document.getElementById('face-short-tag-input')?.value || document.getElementById('face-short-tag')?.value || '').trim();
+    const description = (document.getElementById('face-proc-desc')?.value || document.getElementById('notes')?.value || '').trim();
+    const notes = (document.getElementById('notes')?.value || document.getElementById('face-proc-notes')?.value || '').trim();
     const syncBilateral = Boolean(document.getElementById('face-sync-bilateral')?.checked);
 
     const typeInfo = this.procedureTypes.find(t => t.id === op);
@@ -273,11 +275,11 @@ class FaceProcedureForm {
       const radio = document.querySelector(`input[name="face-proc-type"][value="${data.operationType}"]`);
       if (radio) radio.checked = true;
     }
-    const tagEl = document.getElementById('face-short-tag');
+    const tagEl = document.getElementById('face-short-tag-input') || document.getElementById('face-short-tag');
     if (tagEl) tagEl.value = data.shortTag || '';
     const descEl = document.getElementById('face-proc-desc');
     if (descEl) descEl.value = data.description || '';
-    const notesEl = document.getElementById('face-proc-notes');
+    const notesEl = document.getElementById('notes') || document.getElementById('face-proc-notes');
     if (notesEl) notesEl.value = data.notes || '';
   }
 
