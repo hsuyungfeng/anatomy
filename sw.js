@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anatomy-v43';
+const CACHE_NAME = 'anatomy-v44';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -41,6 +41,7 @@ const ASSETS_TO_CACHE = [
   '/assets/scripts/tcm-tongue-map.js',
   '/assets/scripts/tcm-pulse-matrix.js',
   '/assets/scripts/tcm-charts.js',
+  '/assets/scripts/tcm-translator.js',
   '/assets/scripts/app/app-tcm.js',
   '/assets/scripts/main.js',
   '/data/anatomical-systems.json',

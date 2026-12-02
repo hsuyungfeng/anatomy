@@ -279,3 +279,9 @@ window.addEventListener('message', (event) => {
 
 - **v1.1 (2026-11-27)**：擴充 Phase 12 臉部獨立系統規格，新增 `system=face`、`faceMode`（醫美微整 `aesthetic` vs 外科小處置 `surgical`）、`faceRegionId`、`dose`/`unit` 與 `shortTag` 規格。
 - **v1.0 (2026-11-27)**：初版規格，定義 URL 啟動參數、`postMessage` 雙向協定、Annotation v2.1 Schema（含 ICD-10-CM、牙面、SOAP 摘要與圖片快照）與 Zero PHI 安全邊界。
+
+
+## Phase 13 中醫系統（TCM System）對接補充
+- `ANATOMY_READY.payload.capabilities` 新增 `"tcm"` 與 `"tcm-blueprint-report"`。
+- `ANATOMY_INIT.payload.caseGroupId`（選配）：僅接受符合 `/^[A-Za-z0-9_-]{1,64}$/` 之匿名跨訪次碼，且須通過 `event.origin` 白名單驗證；不符即拒絕。
+- `ANATOMY_SAVE` 支援輸出中醫結構化 SOAP 與 Zero-PHI 藍圖 PNG 快照。

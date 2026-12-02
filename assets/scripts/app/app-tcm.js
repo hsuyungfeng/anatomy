@@ -170,7 +170,11 @@
       },
 
       renderTcmBlueprintPanel(container) {
-        container.innerHTML = '<div id="tcm-blueprint-panel"><p>健康藍圖面板（待 13-04 擴充）</p></div>';
+        if (global.TcmTranslator && typeof global.TcmTranslator.renderBlueprint === 'function') {
+          global.TcmTranslator.renderBlueprint(container);
+        } else {
+          container.innerHTML = '<div id="tcm-blueprint-panel"><p>健康藍圖面板載入失敗</p></div>';
+        }
       }
     });
   }

@@ -421,7 +421,7 @@
         encounterId: this.app.recordManager ? this.app.recordManager.getCurrentEncounterId() : 'default',
         system: this.app.currentSystemId || 'teeth',
         mode: this.launchParams.mode,
-        capabilities: ['teeth', 'eye', 'body', 'face', 'soap-export', 'png-snapshot', 'education-mode']
+        capabilities: ['teeth', 'eye', 'body', 'face', 'tcm', 'tcm-blueprint-report', 'soap-export', 'png-snapshot', 'education-mode']
       });
     }
 
@@ -467,6 +467,14 @@
           }
           if (typeof this.app.refreshEncounterSelector === 'function') {
             this.app.refreshEncounterSelector();
+          }
+        }
+        if (p.caseGroupId !== undefined) {
+          if (typeof p.caseGroupId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(p.caseGroupId)) {
+            this.app.currentTcmCaseGroupId = p.caseGroupId;
+          } else {
+            console.warn('[DoctorConsultationBridge] 拒絕不合法的 caseGroupId');
+            return;
           }
         }
         if (p.theme === 'dark' || p.theme === 'light') {
