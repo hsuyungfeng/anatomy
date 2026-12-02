@@ -106,4 +106,45 @@
 
 - 靜態伺服器 8123 已停止（埠已釋放）；測試資料全為合成值零 PHI
 - repo 狀態：commit 後與跑完測試後 `git status` 皆空；本追加記錄本身為唯一修改檔（QA 報告，依任務書要求追加）
-- 新增 scratch 腳本：`~/.hermes/cache/scratch/phase13_qa/` 下 f1_reverify.py、assertion_vacuity_check.py、c2_deepdive.py（可複用）
+- 新增 scratch 腳本：`~/.hermes/cache/scratch/phase13_qa/` 下 f1_reverify.py、assertion_vacuity_check.py、c2_deepdive.py（可復用）
+
+---
+
+# 第三輪最終重驗（Tester: Hermes，2026-12-02 13:10–13:25 CST）
+
+- **被重驗版本**：分支 `feat/phase-13-tcm`，HEAD `a8578f9192c05577374bd182e5308afe7c8834db`（`test(tcm): fix F-3 real assertions with positive control for ANATOMY_INIT and notification text`，自 561d330 起）
+- **總結論**：**PASS — Mission Complete**。F-3 已修正且經雙向實證（正向：新斷言在 a8578f9 通過；反向 TDD 證明：新斷言在修改前 271de25 代碼上確實失敗）。全套 93/0/0。Phase 13 驗收通過，無剩餘阻擋項。
+
+## 逐項結果
+
+| # | 重驗項 | 結果 | 實測證據 |
+|---|--------|------|----------|
+| 1 | 分支 = feat/phase-13-tcm @ a8578f9 且 git status 乾淨 | PASS | `git rev-parse HEAD` = a8578f9192c0…；`git status --porcelain` 空輸出。diff 561d330..a8578f9 僅含 `doc/tests/phase13_tcm_system_test.py`（+42/−14）與本 QA 報告（第二輪追加之 commit），**零產品碼修改** |
+| 2 | F-3 兩組斷言確實有效（非恆真） | **PASS** | 見下「非恆真雙向實證」 |
+| 3 | `run_all.py --with-snapshot` 93/0/0 | PASS | 實際輸出 `測試結果: 通過 93, 失敗 0, 跳過 0`，exit 0；原型快照 99 方法一致 |
+
+## 非恆真雙向實證（f3_nonvacuity.py）
+
+**修正內容 review**：TCM-06 由 `window.dispatchEvent(new MessageEvent(…))` 改為直調 `window.app.consultationBridge._boundMessageHandler({origin, data})`（第二輪實證唯一有效路徑），並新增**正向對照**（合法 origin + `CASE-OK-01`）；TCM-02 改為讀取 `#notification-container.textContent`，並新增 `assert "清空失敗" in f1_msg` 正向檢核。測試檔 `dispatchEvent` 零殘留（grep 確認）。
+
+**正向（a8578f9 頁，新斷言邏輯逐字執行）**：
+- TCM-06 四值：`afterValid=CASE-OK-01`（正向對照 → **證明 handler 實際執行**，第二輪的 dispatchEvent 路徑此值會為 undefined）、`afterEvilOrigin=CASE-OK-01`、`afterTooLong=CASE-OK-01`、`afterHtml=CASE-OK-01`（三負向均被拒絕且不覆蓋有效值）
+- `isOriginAllowed` 機制實測：惡意 origin `false`、本機 origin `true`、null `false`
+- TCM-02：`f1_msg` = `清空失敗：舌象照片未能清除，病歷已保留`，無「已清空所有病歷」→ 兩項斷言皆有意義地通過
+
+**反向 TDD 證明（271de25 worktree 頁 = 修改前產品碼，同一段新斷言邏輯逐字執行）**：
+- TCM-02 F-1 斷言：271de25 的 broken `clearRecords` 在 clearAll reject 時仍顯示「**已清空所有病歷**」→ `assert "已清空所有病歷" not in f1_msg` **確實失敗** — 完全符合 repo AGENTS.md TDD 規則「先寫測試，並證明它在修改前會失敗」
+- TCM-06 區塊於 271de25 同樣通過（如預期：產品 bridge 代碼兩版相同，F-2/F-3 純為測試覆蓋缺口，非產品 bug）
+
+**邏輯閉環**：正向對照（`afterValid == 'CASE-OK-01'`）排除「handler 未執行」的恆真可能；在此前提下，若 origin 白名單被移除 → `afterEvilOrigin` 變 `CASE-EVIL-01` → 斷言失敗；若 caseGroupId 正則被移除 → `afterTooLong` 變 65 字元 A 串 → 斷言失敗。三項負向斷言均具捕獲回歸之能力。
+
+## 收尾
+
+- 靜態伺服器 8123/8124 已停止；271de25 臨時 worktree 已移除；測試資料全為合成值零 PHI
+- repo 狀態：跑完測試後 `git status` 僅本追加記錄一檔（QA 報告，依任務書要求追加；請 Executor/Planner 隨本輪 commit 補交）
+- 新增 scratch 腳本：`~/.hermes/cache/scratch/phase13_qa/f3_nonvacuity.py`（可復用）
+
+## 歷史觀察項狀態
+
+- O-4（低，i18n/措辭）：仍保留為非阻塞觀察項，不影響 Mission Complete 裁決，建議後續 phase 順帶處理
+- O-1（低，ANATOMY_INIT 部分應用後拒絕）：維持第一輪 Planner 待裁定狀態，非本 phase 阻擋

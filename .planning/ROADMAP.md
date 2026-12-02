@@ -254,10 +254,10 @@
 
 **Workflow:** Herdr Multi-Agent Orchestration — Planner (`agy` Gemini 4 Neon) → PlanChecker (`Claude`) → Executor (`agy` Gemini 3.8 Flash) → Tester (`Hermes`)
 
-**Status:** Planned（2026-12-02，待 PlanChecker Claude 審查核可）
+**Status:** ✓ Complete（2026-12-02，分支 `feat/phase-13-tcm`，經 PlanChecker Claude 雙輪審查、Executor Gemini 3.8 Flash 實作與 F-1/F-2/F-3 修復、Tester Hermes 三輪獨立實機驗收 93/93 通過並簽核 Mission Complete）
 
 **Plans:** 4 plans（依序執行）
-- [ ] 13-01-PLAN.md — TDD 紅燈測試套件、三大結構化詞庫 JSON 與 RecordManager 擴充（TCM-01～06）
-- [ ] 13-02-PLAN.md — 舌診互動圖譜、IndexedDB 照片對比與脈診三部九候
-- [ ] 13-03-PLAN.md — 聞問連鎖反應、CCMQ 9 體質雷達、BCQ 3 軸、陰陽五行與主頁籤整合
-- [ ] 13-04-PLAN.md — 去焦慮轉譯引擎、三段式藍圖報告、FHIR／ClinicalBridge 與全套驗收
+- [x] 13-01-PLAN.md — TDD 紅燈測試套件、三大結構化詞庫 JSON 與 RecordManager 擴充（TCM-01～06）
+- [x] 13-02-PLAN.md — 舌診互動圖譜、IndexedDB 照片對比與脈診三部九候
+- [x] 13-03-PLAN.md — 聞問連鎖反應、CCMQ 9 體質雷達、BCQ 3 軸、陰陽五行與主頁籤整合
+- [x] 13-04-PLAN.md — 去焦慮轉譯引擎、三段式藍圖報告、FHIR／ClinicalBridge 與全套驗收
