@@ -169,25 +169,35 @@
 
         container.innerHTML = `
           <div id="tcm-inquiry-panel" class="tcm-inquiry-panel">
-            <h4>聞診與精簡十問（點擊複選症狀）</h4>
-            ${groups.map(g => `
-              <div class="tcm-inquiry-group">
-                <div class="tcm-group-title">${g.title}</div>
-                <div class="tcm-chip-grid">
-                  ${g.items.map(s => `<button type="button" class="tcm-chip ${selected.has(s.id) ? 'active' : ''}" data-symptom="${s.id}">${s.label}</button>`).join('')}
+            <div class="tcm-section-header">
+              <h4>聞診與精簡十問（點擊複選症狀）</h4>
+              <span id="tcm-inquiry-count-badge" class="tcm-badge">已選 ${selected.size} 項</span>
+            </div>
+            <div class="tcm-inquiry-grid">
+              ${groups.map(g => `
+                <div class="tcm-inquiry-group">
+                  <div class="tcm-group-title">${g.title}</div>
+                  <div class="tcm-chip-grid">
+                    ${g.items.map(s => `<button type="button" class="tcm-chip ${selected.has(s.id) ? 'active' : ''}" data-symptom="${s.id}">${s.label}</button>`).join('')}
+                  </div>
                 </div>
-              </div>
-            `).join('')}
+              `).join('')}
+            </div>
             <div id="tcm-symptom-chain-banner" class="tcm-chain-banner" hidden>
               <div id="tcm-symptom-chain-text"></div>
               <button type="button" id="tcm-symptom-chain-apply-btn" class="tcm-primary-btn">一鍵帶入證候紀錄</button>
             </div>
             <div class="tcm-inquiry-actions">
               <button type="button" id="tcm-inquiry-save-btn" class="tcm-primary-btn">儲存聞問紀錄</button>
+              <button type="button" id="tcm-inquiry-reset-btn" class="tcm-ghost-btn">重選</button>
             </div>
           </div>
         `;
         let activeChains = [];
+        const updateCount = () => {
+          const badge = container.querySelector('#tcm-inquiry-count-badge');
+          if (badge) badge.textContent = `已選 ${selected.size} 項`;
+        };
         const checkChain = () => {
           const banner = container.querySelector('#tcm-symptom-chain-banner');
           const textEl = container.querySelector('#tcm-symptom-chain-text');
@@ -211,9 +221,19 @@
               selected.add(id);
               btn.classList.add('active');
             }
+            updateCount();
             checkChain();
           });
         });
+        const resetBtn = container.querySelector('#tcm-inquiry-reset-btn');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', () => {
+            selected.clear();
+            container.querySelectorAll('[data-symptom]').forEach(b => b.classList.remove('active'));
+            updateCount();
+            checkChain();
+          });
+        }
         const applyBtn = container.querySelector('#tcm-symptom-chain-apply-btn');
         if (applyBtn) {
           applyBtn.addEventListener('click', () => {
@@ -239,22 +259,28 @@
       renderTcmConstitutionPanel(container) {
         container.innerHTML = `
           <div id="tcm-constitution-panel" class="tcm-constitution-panel">
-            <div class="tcm-constitution-actions">
-              <button type="button" id="tcm-open-questionnaire-btn" class="tcm-primary-btn">開啟 CCMQ-30 / BCQ 現場問卷</button>
+            <div class="tcm-section-header">
+              <h4>體質光譜與陰陽五行</h4>
+              <button type="button" id="tcm-open-questionnaire-btn" class="tcm-primary-btn">開啟 CCMQ-30 / BCQ 問卷</button>
             </div>
             <div class="tcm-charts-grid">
-              <div id="tcm-ccmq-radar-host"></div>
-              <div id="tcm-bcq-bars-host"></div>
-              <div id="tcm-yinyang-host"></div>
-              <div id="tcm-five-elements-host"></div>
+              <div class="tcm-chart-card"><h4>王琦九種體質雷達圖</h4><div id="tcm-ccmq-radar-host"></div></div>
+              <div class="tcm-chart-card"><h4>台灣 BCQ 三軸</h4><div id="tcm-bcq-bars-host"></div></div>
+              <div class="tcm-chart-card"><h4>陰陽動能與儲能平衡</h4><div id="tcm-yinyang-host"></div></div>
+              <div class="tcm-chart-card"><h4>五行互動（點選兩節點連線）</h4><div id="tcm-five-elements-host"></div></div>
             </div>
-            <div id="tcm-questionnaire-modal" class="tcm-modal" hidden>
-              <div class="tcm-modal-card">
-                <h4>CCMQ-30 / BCQ 體質快速問卷</h4>
+            <dialog id="tcm-questionnaire-modal" class="tcm-dialog" closedby="any" aria-labelledby="tcm-q-title">
+              <div class="tcm-dialog-card">
+                <div class="tcm-dialog-header">
+                  <h4 id="tcm-q-title">CCMQ-30 / BCQ 體質快速問卷</h4>
+                  <button type="button" id="tcm-questionnaire-close-btn" class="tcm-ghost-btn" aria-label="關閉問卷">✕</button>
+                </div>
                 <label>近期疲倦感 (1-5)：<input id="tcm-q-fatigue" type="range" min="1" max="5" value="3" /></label>
-                <button type="button" id="tcm-questionnaire-submit-btn" class="tcm-primary-btn">計算並更新體質圖表</button>
+                <div class="tcm-dialog-actions">
+                  <button type="button" id="tcm-questionnaire-submit-btn" class="tcm-primary-btn">套用並更新圖表</button>
+                </div>
               </div>
-            </div>
+            </dialog>
           </div>
         `;
         if (global.TcmCharts) {
@@ -264,18 +290,38 @@
           global.TcmCharts.renderFiveElements(container.querySelector('#tcm-five-elements-host'));
         }
         const openBtn = container.querySelector('#tcm-open-questionnaire-btn');
-        const modal = container.querySelector('#tcm-questionnaire-modal');
+        const dialog = container.querySelector('#tcm-questionnaire-modal');
+        const closeBtn = container.querySelector('#tcm-questionnaire-close-btn');
         const submitBtn = container.querySelector('#tcm-questionnaire-submit-btn');
-        if (openBtn && modal) {
-          openBtn.addEventListener('click', () => { modal.hidden = false; });
+        if (openBtn && dialog) {
+          openBtn.addEventListener('click', () => {
+            if (typeof dialog.showModal === 'function') dialog.showModal();
+            else dialog.setAttribute('open', '');
+          });
         }
-        if (submitBtn && modal) {
+        if (closeBtn && dialog) {
+          closeBtn.addEventListener('click', () => {
+            if (typeof dialog.close === 'function') dialog.close();
+            else dialog.removeAttribute('open');
+          });
+        }
+        if (dialog && !('closedBy' in HTMLDialogElement.prototype)) {
+          dialog.addEventListener('click', (event) => {
+            if (event.target !== dialog) return;
+            const rect = dialog.getBoundingClientRect();
+            const isInside = rect.top <= event.clientY && event.clientY <= rect.top + rect.height &&
+              rect.left <= event.clientX && event.clientX <= rect.left + rect.width;
+            if (!isInside && typeof dialog.close === 'function') dialog.close();
+          });
+        }
+        if (submitBtn && dialog) {
           submitBtn.addEventListener('click', () => {
             const val = Number((container.querySelector('#tcm-q-fatigue') || {}).value || 3) * 18;
             if (global.TcmCharts) {
               global.TcmCharts.renderCcmqRadar(container.querySelector('#tcm-ccmq-radar-host'), [60, val, 30, 35, 40, 25, 30, 55, 20]);
             }
-            modal.hidden = true;
+            if (typeof dialog.close === 'function') dialog.close();
+            else dialog.removeAttribute('open');
           });
         }
       },
