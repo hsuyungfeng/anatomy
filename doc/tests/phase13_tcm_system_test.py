@@ -31,7 +31,7 @@ def test_tcm_tab_and_five_subtabs_switch(browser: Browser, base_url: str):
         page.wait_for_function("() => window.app && window.TcmTongueMap", timeout=10000)
 
         tcm_sub_tabs = page.locator("#tcm-sub-tabs")
-        assert not tcm_sub_tabs.is_visible(), "預設牙齒系統下 #tcm-sub-tabs 應為隱藏"
+        assert tcm_sub_tabs.is_hidden() and not tcm_sub_tabs.is_visible(), "預設牙齒系統下 #tcm-sub-tabs 應為隱藏"
 
         page.locator('.system-tab[data-system="tcm"]').click()
         page.wait_for_selector("#tcm-sub-tabs", state="visible", timeout=5000)

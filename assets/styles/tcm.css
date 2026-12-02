@@ -1,0 +1,118 @@
+/* Phase 13: 中醫結構化病歷與健康藍圖系統樣式 */
+.tcm-sub-tabs {
+  display: none;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.tcm-sub-tabs.tcm-sub-tabs--visible:not([hidden]) {
+  display: flex;
+}
+
+.tcm-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #475569;
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tcm-tab:hover {
+  background: rgba(15, 118, 110, 0.08);
+  color: #0f766e;
+}
+
+.tcm-tab.active {
+  background: #0f766e;
+  color: #ffffff;
+}
+
+.system-tabs {
+  flex-wrap: wrap;
+}
+
+.tcm-system-view[hidden] {
+  display: none !important;
+}
+
+.tcm-system-view {
+  padding: 1rem;
+}
+
+.tcm-tongue-layout,
+.tcm-pulse-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.tcm-svg-diagram {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.tcm-tongue-zone {
+  cursor: pointer;
+  transition: fill 0.15s ease;
+}
+
+.tcm-tongue-zone:hover {
+  fill: rgba(220, 38, 38, 0.25);
+}
+
+.tcm-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+
+.tcm-chip,
+.tcm-pulse-pos-btn,
+.tcm-energy-btn,
+.tcm-primary-btn {
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.tcm-chip.active,
+.tcm-pulse-pos-btn.active {
+  background: #0f766e;
+  color: #ffffff;
+  border-color: #0f766e;
+}
+
+.tcm-primary-btn {
+  background: #0f766e;
+  color: #ffffff;
+  border-color: #0f766e;
+  margin-top: 0.5rem;
+}
+
+.tcm-warning-banner {
+  background: #fef3c7;
+  color: #92400e;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  margin: 0.5rem 0;
+}
+
+.tcm-metaphor-box {
+  background: #f0fdfa;
+  color: #115e59;
+  padding: 0.75rem;
+  border-radius: 6px;
+  border-left: 4px solid #0f766e;
+}

@@ -1174,33 +1174,38 @@ class RecordManager {
   }
 
   /**
-   * 清除所有病歷（若含 TCM 媒體引用或 TcmMediaStore 存在，採 fail-closed 級聯清除 IndexedDB）
+   * 清除所有病歷（若含 TCM 媒體引用，採 fail-closed 級聯清除 IndexedDB）
    * @returns {Promise<{ok: boolean, mediaCleared: boolean}>|{ok: boolean, mediaCleared: boolean}}
    */
-  async clearAll() {
+  clearAll() {
     if (!confirm('確認清空所有病歷？')) {
       return { ok: false, mediaCleared: false };
     }
     const records = this.getAllAnnotationsRaw();
     const hasTcmMedia = records.some(r => r && r.mediaRef && r.mediaRef.mediaId);
-    if (typeof window === 'undefined' || !window.TcmMediaStore || typeof window.TcmMediaStore.clearAll !== 'function') {
-      if (hasTcmMedia || records.some(r => RecordManager.matchesSystem(r, 'tcm'))) {
+    const hasTcm = records.some(r => RecordManager.matchesSystem(r, 'tcm'));
+
+    if (hasTcmMedia || hasTcm) {
+      if (typeof window === 'undefined' || !window.TcmMediaStore || typeof window.TcmMediaStore.clearAll !== 'function') {
         console.error('[RecordManager] TcmMediaStore 不可用，無法安全清除舌象照片（fail-closed）');
         dispatchEvent('records:clear-failed', { reason: 'TcmMediaStore unavailable', mediaCleared: false });
-        return { ok: false, mediaCleared: false };
+        return Promise.resolve({ ok: false, mediaCleared: false });
       }
-    } else {
-      try {
-        const res = await window.TcmMediaStore.clearAll();
-        if (res === false || (res && res.ok === false)) {
-          dispatchEvent('records:clear-failed', { reason: 'TcmMediaStore.clearAll failed', mediaCleared: false });
+      return Promise.resolve(window.TcmMediaStore.clearAll())
+        .then((res) => {
+          if (res === false || (res && res.ok === false)) {
+            dispatchEvent('records:clear-failed', { reason: 'TcmMediaStore.clearAll failed', mediaCleared: false });
+            return { ok: false, mediaCleared: false };
+          }
+          this.replaceAllAnnotations([]);
+          dispatchEvent('records:cleared');
+          return { ok: true, mediaCleared: true };
+        })
+        .catch((err) => {
+          console.error('[RecordManager] 清除 IndexedDB 照片失敗（fail-closed）:', err);
+          dispatchEvent('records:clear-failed', { reason: err.message, mediaCleared: false });
           return { ok: false, mediaCleared: false };
-        }
-      } catch (err) {
-        console.error('[RecordManager] 清除 IndexedDB 照片失敗（fail-closed）:', err);
-        dispatchEvent('records:clear-failed', { reason: err.message, mediaCleared: false });
-        return { ok: false, mediaCleared: false };
-      }
+        });
     }
 
     this.replaceAllAnnotations([]);

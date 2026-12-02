@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="assets/styles/body-operation-form.css">
   <link rel="stylesheet" href="assets/styles/odontogram.css">
   <link rel="stylesheet" href="assets/styles/anatomy-diagrams.css">
+  <link rel="stylesheet" href="assets/styles/tcm.css">
 
   <!-- Font Awesome 圖標 (可選) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -127,6 +128,16 @@
         <span class="system-tab__icon">✨</span>
         <span class="system-tab__label">臉部系統</span>
       </button>
+      <button
+        class="system-tab"
+        role="tab"
+        aria-selected="false"
+        aria-controls="system-tcm"
+        data-system="tcm"
+        data-en="TCM">
+        <span class="system-tab__icon">🌿</span>
+        <span class="system-tab__label">中醫系統</span>
+      </button>
     </nav>
 
     <!-- 主內容區域 -->
@@ -154,6 +165,19 @@
             <span class="teeth-tab__label">乳齒</span>
           </button>
         </nav>
+
+        <!-- 中醫子標籤頁 (僅在中醫系統中顯示) -->
+        <nav class="teeth-sub-tabs tcm-sub-tabs" id="tcm-sub-tabs" role="tablist" aria-label="中醫模式選擇" hidden>
+          <button class="sub-tab tcm-tab active" role="tab" aria-selected="true" data-tcm-mode="tongue" data-en="Tongue">👅 舌診</button>
+          <button class="sub-tab tcm-tab" role="tab" aria-selected="false" data-tcm-mode="pulse" data-en="Pulse">💓 脈診</button>
+          <button class="sub-tab tcm-tab" role="tab" aria-selected="false" data-tcm-mode="inquiry" data-en="Inquiry">📋 聞問</button>
+          <button class="sub-tab tcm-tab" role="tab" aria-selected="false" data-tcm-mode="constitution" data-en="Constitution">☯️ 體質五行</button>
+          <button class="sub-tab tcm-tab" role="tab" aria-selected="false" data-tcm-mode="blueprint" data-en="Blueprint">📄 健康藍圖</button>
+        </nav>
+
+        <div id="tcm-system-view" class="tcm-system-view" hidden>
+          <div id="tcm-panel-container"></div>
+        </div>
 
         <!-- 臉部子標籤頁 (僅在臉部系統中顯示) -->
         <nav class="teeth-sub-tabs face-sub-tabs" id="face-sub-tabs" role="tablist" aria-label="臉部模式選擇" hidden>
@@ -690,6 +714,10 @@
   <script src="assets/scripts/app/app-modal.js"></script>
   <script src="assets/scripts/app/app-records.js"></script>
   <script src="assets/scripts/app/app-clinical-edu.js"></script>
+  <script src="assets/scripts/tcm-media-store.js"></script>
+  <script src="assets/scripts/tcm-tongue-map.js"></script>
+  <script src="assets/scripts/tcm-pulse-matrix.js"></script>
+  <script src="assets/scripts/app/app-tcm.js"></script>
   <script src="assets/scripts/main.js"></script>
   <script>
     // 列印時添加日期
