@@ -1,5 +1,5 @@
 /**
- * TcmPulseMatrix - 中醫脈診左右寸關尺三部九候能量柱與 ISO 23961-2 / 22894 模組
+ * TcmPulseMatrix - 中醫脈診左右寸關尺三部九候能量柱（精簡醫師工作介面）
  */
 (function (global) {
   'use strict';
@@ -13,13 +13,28 @@
     { id: 'right-chi', label: '右尺 (命門)' }
   ];
 
+  const DEPTHS = [
+    { id: 'floating', label: '浮' },
+    { id: 'middle', label: '中' },
+    { id: 'deep', label: '沉' }
+  ];
+
+  const QUALITIES = ['平', '弦', '滑', '細', '數', '遲', '弱', '澀', '緊'];
+
   const TcmPulseMatrix = {
     selectedPos: 'left-guan',
     energies: {
       'left-cun': 3, 'left-guan': 3, 'left-chi': 3,
       'right-cun': 3, 'right-guan': 3, 'right-chi': 3
     },
-    iso22894Data: null,
+    depths: {
+      'left-cun': 'middle', 'left-guan': 'middle', 'left-chi': 'middle',
+      'right-cun': 'middle', 'right-guan': 'middle', 'right-chi': 'middle'
+    },
+    qualities: {
+      'left-cun': [], 'left-guan': [], 'left-chi': [],
+      'right-cun': [], 'right-guan': [], 'right-chi': []
+    },
 
     render(container, options = {}) {
       if (!container) return;
@@ -35,31 +50,48 @@
               </button>
             `).join('')}
           </div>
-          <div id="tcm-pulse-energy-controls" class="tcm-energy-controls">
-            <span>能量強度 (1–5)：</span>
-            ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="tcm-energy-btn" data-energy="${n}">${n}</button>`).join('')}
+          <div class="tcm-pulse-detail-col">
+            <div id="tcm-pulse-energy-controls" class="tcm-energy-controls">
+              <span>能量強度 (1–5)：</span>
+              ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="tcm-energy-btn" data-energy="${n}">${n}</button>`).join('')}
+            </div>
+            <div id="tcm-pulse-depth-controls" class="tcm-energy-controls">
+              <span>脈位深度：</span>
+              ${DEPTHS.map(d => `<button type="button" class="tcm-chip ${this.depths[this.selectedPos] === d.id ? 'active' : ''}" data-depth="${d.id}">${esc(d.label)}</button>`).join('')}
+            </div>
+            <div id="tcm-pulse-quality-controls" class="tcm-chip-grid">
+              ${QUALITIES.map(q => `<button type="button" class="tcm-chip ${(this.qualities[this.selectedPos] || []).includes(q) ? 'active' : ''}" data-quality="${q}">${esc(q)}</button>`).join('')}
+            </div>
+            <div id="tcm-pulse-metaphor" class="tcm-metaphor-box">脈象平穩柔和，氣血節律正常。</div>
+            <button type="button" id="tcm-pulse-save-btn" class="tcm-primary-btn">儲存脈診紀錄</button>
           </div>
-          <div id="tcm-pulse-metaphor" class="tcm-metaphor-box">脈象平穩柔和，氣血節律正常（臨床輔助參考）。</div>
-          <details id="tcm-pulse-iso-details" class="tcm-iso-details">
-            <summary>進階：ISO 23961-2 八要素 / ISO 22894 脈診儀 JSON 匯入</summary>
-            <textarea id="tcm-pulse-iso22894-input" rows="3" placeholder='{"standard":"ISO 22894:2020"}'></textarea>
-            <button type="button" id="tcm-pulse-iso22894-import-btn">匯入脈診儀 JSON</button>
-          </details>
-          <button type="button" id="tcm-pulse-save-btn" class="tcm-primary-btn">儲存脈診紀錄</button>
         </div>
       `;
+
+      const syncControls = () => {
+        const curDepth = this.depths[this.selectedPos] || 'middle';
+        const curQuals = this.qualities[this.selectedPos] || [];
+        container.querySelectorAll('[data-depth]').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-depth') === curDepth);
+        });
+        container.querySelectorAll('[data-quality]').forEach(b => {
+          b.classList.toggle('active', curQuals.includes(b.getAttribute('data-quality')));
+        });
+      };
 
       const updateMetaphor = () => {
         const box = container.querySelector('#tcm-pulse-metaphor');
         if (!box) return;
         const lg = this.energies['left-guan'];
         const rc = this.energies['right-chi'];
-        if (lg >= 5) {
-          box.textContent = '左關能量偏高（弦脈傾向）：像拉緊的琴弦，常見於壓力或肝氣疏泄負荷較高（臨床輔助參考）。';
+        if (lg >= 5 && rc <= 1) {
+          box.textContent = '左關偏亢（弦緊）兼右尺沉弱：上層壓力緊繃、底層電池儲備不足。';
+        } else if (lg >= 5) {
+          box.textContent = '左關能量偏高（弦脈傾向）：像拉緊的琴弦，常見於壓力或肝氣疏泄負荷較高。';
         } else if (rc <= 1) {
-          box.textContent = '右尺能量偏低（沉脈傾向）：像能量潛藏在深處，提示溫煦儲備偏弱（臨床輔助參考）。';
+          box.textContent = '右尺能量偏低（沉脈傾向）：像能量潛藏在深處，提示底層溫煦儲備偏弱。';
         } else {
-          box.textContent = '脈象平穩柔和，氣血節律正常（臨床輔助參考）。';
+          box.textContent = '脈象平穩柔和，氣血節律正常。';
         }
       };
 
@@ -68,6 +100,7 @@
           this.selectedPos = btn.getAttribute('data-pulse-pos');
           container.querySelectorAll('[data-pulse-pos]').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
+          syncControls();
         });
       });
 
@@ -81,17 +114,24 @@
         });
       });
 
-      const importBtn = container.querySelector('#tcm-pulse-iso22894-import-btn');
-      if (importBtn) {
-        importBtn.addEventListener('click', () => {
-          const raw = (container.querySelector('#tcm-pulse-iso22894-input') || {}).value || '';
-          try {
-            this.iso22894Data = JSON.parse(raw);
-          } catch (_) {
-            this.iso22894Data = null;
-          }
+      container.querySelectorAll('[data-depth]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.depths[this.selectedPos] = btn.getAttribute('data-depth');
+          syncControls();
         });
-      }
+      });
+
+      container.querySelectorAll('[data-quality]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const q = btn.getAttribute('data-quality');
+          const list = this.qualities[this.selectedPos] || [];
+          const idx = list.indexOf(q);
+          if (idx >= 0) list.splice(idx, 1);
+          else list.push(q);
+          this.qualities[this.selectedPos] = list;
+          syncControls();
+        });
+      });
 
       const saveBtn = container.querySelector('#tcm-pulse-save-btn');
       if (saveBtn) {
@@ -99,7 +139,8 @@
           if (typeof options.onSave === 'function') {
             options.onSave({
               energies: { ...this.energies },
-              iso22894: this.iso22894Data
+              depths: { ...this.depths },
+              qualities: { ...this.qualities }
             });
           }
         });

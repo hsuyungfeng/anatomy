@@ -1,18 +1,49 @@
 /**
- * TcmTongueMap - 中醫舌診互動 SVG 圖譜與初複診照片對比器
+ * TcmTongueMap - 中醫舌診互動 SVG 分區圖譜（精簡醫師工作介面）
  */
 (function (global) {
   'use strict';
 
-  const ISO_FEATURES = [
-    { code: 'TNG-C-PALE', zh: '淡白舌' },
-    { code: 'TNG-C-RED', zh: '紅舌' },
-    { code: 'TNG-C-PURPLE', zh: '紫暗舌' },
-    { code: 'TNG-C-YELLOW-GREASY', zh: '黃膩苔' },
-    { code: 'TNG-C-WHITE-THIN', zh: '薄白苔' },
-    { code: 'TNG-S-TEETH-MARKS', zh: '齒痕舌' },
-    { code: 'TNG-S-CRACKED', zh: '裂紋舌' },
-    { code: 'TNG-V-ENGORGED', zh: '舌下絡脈怒張' }
+  const ZONE_LABELS = {
+    'tongue-root': '舌根（腎／下焦）',
+    'tongue-center': '舌中（脾胃）',
+    'tongue-tip': '舌尖（心肺）',
+    'tongue-side-left': '左舌邊（肝膽）',
+    'tongue-side-right': '右舌邊（肝膽）'
+  };
+
+  const FEATURE_GROUPS = [
+    {
+      title: '舌色',
+      items: [
+        { code: 'TNG-C-PALE', zh: '淡白舌' },
+        { code: 'TNG-C-PALE-RED', zh: '淡紅舌' },
+        { code: 'TNG-C-RED', zh: '紅舌' },
+        { code: 'TNG-C-CRIMSON', zh: '絳舌' },
+        { code: 'TNG-C-PURPLE', zh: '紫暗舌' }
+      ]
+    },
+    {
+      title: '舌形與絡脈',
+      items: [
+        { code: 'TNG-S-SWOLLEN', zh: '胖大舌' },
+        { code: 'TNG-S-THIN', zh: '瘦薄舌' },
+        { code: 'TNG-S-TEETH-MARKS', zh: '齒痕舌' },
+        { code: 'TNG-S-CRACKED', zh: '裂紋舌' },
+        { code: 'TNG-S-PETECHIA', zh: '瘀點瘀斑' },
+        { code: 'TNG-V-ENGORGED', zh: '舌下絡脈怒張' }
+      ]
+    },
+    {
+      title: '舌苔',
+      items: [
+        { code: 'TNG-C-WHITE-THIN', zh: '薄白苔' },
+        { code: 'TNG-C-WHITE-GREASY', zh: '白厚膩苔' },
+        { code: 'TNG-C-YELLOW-THIN', zh: '薄黃苔' },
+        { code: 'TNG-C-YELLOW-GREASY', zh: '黃膩苔' },
+        { code: 'TNG-C-SCANTY', zh: '少苔／剝落' }
+      ]
+    }
   ];
 
   const TcmTongueMap = {
@@ -22,7 +53,6 @@
     render(container, options = {}) {
       if (!container) return;
       const esc = typeof global.escapeHtml === 'function' ? global.escapeHtml : (s) => String(s || '');
-      const caseGroupId = esc(options.caseGroupId || '');
 
       container.innerHTML = `
         <div class="tcm-tongue-layout">
@@ -40,22 +70,17 @@
             </svg>
           </div>
           <div class="tcm-tongue-controls">
-            <div class="tcm-field-row">
-              <label for="tcm-case-group-input">匿名跨訪次碼 (caseGroupId)：</label>
-              <input id="tcm-case-group-input" type="text" maxlength="64" pattern="[A-Za-z0-9_-]{1,64}" value="${caseGroupId}" placeholder="例如 GRP-001" />
-            </div>
             <div id="tcm-tongue-iso-panel" class="tcm-iso-panel" hidden>
-              <h4>ISO 23961-1 舌象特徵（<span id="tcm-selected-zone-label"></span>）</h4>
-              <div class="tcm-chip-grid">
-                ${ISO_FEATURES.map(f => `<button type="button" class="tcm-chip" data-iso-code="${f.code}">${esc(f.zh)}</button>`).join('')}
-              </div>
+              <h4>舌象特徵（<span id="tcm-selected-zone-label"></span>）</h4>
+              ${FEATURE_GROUPS.map(g => `
+                <div class="tcm-feature-group">
+                  <div class="tcm-group-title">${esc(g.title)}</div>
+                  <div class="tcm-chip-grid">
+                    ${g.items.map(f => `<button type="button" class="tcm-chip ${this.selectedFeatures.has(f.code) ? 'active' : ''}" data-iso-code="${f.code}">${esc(f.zh)}</button>`).join('')}
+                  </div>
+                </div>
+              `).join('')}
               <button type="button" id="tcm-tongue-save-btn" class="tcm-primary-btn">儲存舌診紀錄</button>
-            </div>
-            <div id="tcm-tongue-compare-box" class="tcm-compare-box">
-              <h4>初診 / 複診舌象對比（Zero-PHI IndexedDB）</h4>
-              <input id="tcm-tongue-photo-input" type="file" accept="image/*" />
-              <div id="tcm-degraded-banner" class="tcm-warning-banner" hidden>IndexedDB 不可用，已降級為當次記憶體預覽（重整後將遺失）。</div>
-              <input id="tcm-compare-slider" type="range" min="0" max="100" value="50" aria-label="初複診對比滑桿" />
             </div>
           </div>
         </div>
@@ -67,7 +92,7 @@
           const panel = container.querySelector('#tcm-tongue-iso-panel');
           const label = container.querySelector('#tcm-selected-zone-label');
           if (panel) panel.hidden = false;
-          if (label) label.textContent = this.selectedZone;
+          if (label) label.textContent = ZONE_LABELS[this.selectedZone] || this.selectedZone;
         });
       });
 
@@ -88,12 +113,9 @@
       if (saveBtn) {
         saveBtn.addEventListener('click', () => {
           if (typeof options.onSave === 'function') {
-            const rawGroup = (container.querySelector('#tcm-case-group-input') || {}).value || '';
-            const safeGroup = /^[A-Za-z0-9_-]{1,64}$/.test(rawGroup) ? rawGroup : '';
             options.onSave({
               zone: this.selectedZone || 'tongue-center',
-              features: Array.from(this.selectedFeatures),
-              caseGroupId: safeGroup
+              features: Array.from(this.selectedFeatures)
             });
           }
         });

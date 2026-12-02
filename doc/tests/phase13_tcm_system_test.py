@@ -158,12 +158,11 @@ def test_pulse_matrix_energy_and_iso_advanced(browser: Browser, base_url: str):
 
         metaphor = page.locator("#tcm-pulse-metaphor").inner_text()
         assert len(metaphor.strip()) > 0, "應顯示生活化比喻"
+        assert page.locator("#tcm-pulse-iso-details").count() == 0, "脈診不應顯示 ISO 22894 JSON 匯入區塊"
 
-        # 展開進階區匯入 ISO 22894 JSON
-        page.locator("#tcm-pulse-iso-details summary").click()
-        iso_json = json.dumps({"standard": "ISO 22894:2020", "leftGuan": {"rateBpm": 76, "depth": "middle", "tension": "wiry"}})
-        page.locator("#tcm-pulse-iso22894-input").fill(iso_json)
-        page.locator("#tcm-pulse-iso22894-import-btn").click()
+        # 脈位深度與脈象標籤點選並存檔
+        page.locator('#tcm-pulse-depth-controls [data-depth="deep"]').click()
+        page.locator('#tcm-pulse-quality-controls [data-quality="弦"]').click()
         page.locator("#tcm-pulse-save-btn").click()
 
         records = page.evaluate("() => window.app.recordManager.getTcmRecordsByDomain('pulse')")
@@ -217,7 +216,7 @@ def test_constitution_dual_track_radar_yinyang_five_elements(browser: Browser, b
         assert page.locator("#tcm-ccmq-radar-svg").is_visible()
         assert page.locator("#tcm-bcq-bars-svg").is_visible()
         assert page.locator("#tcm-yinyang-balance-svg").is_visible()
-        assert "臨床衛教輔助參考" in page.locator("#tcm-constitution-disclaimer").inner_text()
+        assert page.locator("#tcm-constitution-disclaimer").count() == 0, "體質面板不應顯示額外警語"
 
         # 開啟問卷彈窗並完成送出
         page.locator("#tcm-open-questionnaire-btn").click()

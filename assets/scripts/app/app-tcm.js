@@ -76,29 +76,130 @@
       renderTcmInquiryPanel(container) {
         const selected = this.tcmSelectedSymptoms || new Set();
         this.tcmSelectedSymptoms = selected;
-        const symptoms = [
-          { id: 'afternoon_fatigue', label: '下午易疲倦' },
-          { id: 'insomnia_onset', label: '晚上難入睡' },
-          { id: 'frequent_sighing', label: '偶爾嘆氣' },
-          { id: 'cold_extremities', label: '手腳易冰冷' }
+        const groups = [
+          {
+            title: '寒熱與汗出',
+            items: [
+              { id: 'chills', label: '畏寒怕冷' },
+              { id: 'cold_extremities', label: '手腳易冰冷' },
+              { id: 'afternoon_heat', label: '午後潮熱' },
+              { id: 'night_sweat', label: '夜間盜汗' },
+              { id: 'spontaneous_sweat', label: '動則自汗' }
+            ]
+          },
+          {
+            title: '睡眠與神志',
+            items: [
+              { id: 'insomnia_onset', label: '晚上難入睡' },
+              { id: 'light_sleep', label: '淺眠多夢' },
+              { id: 'early_waking', label: '易早醒' },
+              { id: 'afternoon_fatigue', label: '下午易疲倦' },
+              { id: 'poor_focus', label: '健忘專注力降' }
+            ]
+          },
+          {
+            title: '飲食與腸胃',
+            items: [
+              { id: 'poor_appetite', label: '食慾不振' },
+              { id: 'postprandial_bloating', label: '餐後腹脹' },
+              { id: 'bitter_dry_mouth', label: '口苦口乾' },
+              { id: 'acid_reflux', label: '胃酸逆流' },
+              { id: 'sticky_stool', label: '大便黏膩不爽' },
+              { id: 'constipation', label: '大便乾結難解' }
+            ]
+          },
+          {
+            title: '頭身與循環',
+            items: [
+              { id: 'heavy_head', label: '頭重昏沉' },
+              { id: 'migraine', label: '偏頭痛' },
+              { id: 'neck_stiffness', label: '肩頸僵緊' },
+              { id: 'dry_eyes', label: '眼睛乾澀' },
+              { id: 'chest_tightness', label: '胸悶脅脹' },
+              { id: 'limb_edema', label: '下肢水腫' }
+            ]
+          },
+          {
+            title: '情緒與聞診',
+            items: [
+              { id: 'high_stress', label: '高壓緊繃' },
+              { id: 'irritability', label: '易煩躁' },
+              { id: 'frequent_sighing', label: '偶爾嘆氣' },
+              { id: 'weak_voice', label: '語音中氣短弱' },
+              { id: 'bad_breath', label: '口氣偏重' }
+            ]
+          },
+          {
+            title: '婦科與下焦',
+            items: [
+              { id: 'dysmenorrhea', label: '經期腹痛' },
+              { id: 'pms_distension', label: '經前胸脹' },
+              { id: 'nocturia', label: '夜尿頻多' },
+              { id: 'lumbar_soreness', label: '腰膝痠軟' }
+            ]
+          }
         ];
+
+        const chains = [
+          {
+            id: 'qi_stagnation_chain',
+            title: '氣機鬱滯連鎖反應',
+            desc: '下午易疲倦＋晚上難入睡＋偶爾嘆氣，提示壓力調控與氣機疏泄負荷偏高。',
+            match: () => selected.has('afternoon_fatigue') && selected.has('insomnia_onset') && selected.has('frequent_sighing')
+          },
+          {
+            id: 'spleen_dampness_chain',
+            title: '脾虛濕困連鎖反應',
+            desc: '餐後腹脹＋大便黏膩＋頭重昏沉／水腫，提示脾胃運化與水分代謝偏緩。',
+            match: () => selected.has('postprandial_bloating') && selected.has('sticky_stool') && (selected.has('heavy_head') || selected.has('limb_edema'))
+          },
+          {
+            id: 'yin_deficiency_chain',
+            title: '陰虛陽亢連鎖反應',
+            desc: '難入睡＋潮熱／盜汗＋口乾眼澀，提示夜間儲能修復不足、交感偏亢。',
+            match: () => selected.has('insomnia_onset') && (selected.has('afternoon_heat') || selected.has('night_sweat')) && (selected.has('bitter_dry_mouth') || selected.has('dry_eyes'))
+          },
+          {
+            id: 'kidney_yang_chain',
+            title: '腎陽不足連鎖反應',
+            desc: '畏寒怕冷＋手腳冰冷＋腰膝痠軟／夜尿，提示底層溫煦與能量儲備偏弱。',
+            match: () => selected.has('chills') && selected.has('cold_extremities') && (selected.has('lumbar_soreness') || selected.has('nocturia'))
+          }
+        ];
+
         container.innerHTML = `
           <div id="tcm-inquiry-panel" class="tcm-inquiry-panel">
             <h4>聞診與精簡十問（點擊複選症狀）</h4>
-            <div class="tcm-chip-grid">
-              ${symptoms.map(s => `<button type="button" class="tcm-chip ${selected.has(s.id) ? 'active' : ''}" data-symptom="${s.id}">${s.label}</button>`).join('')}
-            </div>
-            <div id="tcm-symptom-chain-banner" class="tcm-warning-banner" hidden>
-              <strong>偵測到「氣機鬱滯連鎖反應」</strong>：下午易疲倦＋晚上難入睡＋偶爾嘆氣，提示日間壓力調節負荷較高（臨床輔助參考）。
+            ${groups.map(g => `
+              <div class="tcm-inquiry-group">
+                <div class="tcm-group-title">${g.title}</div>
+                <div class="tcm-chip-grid">
+                  ${g.items.map(s => `<button type="button" class="tcm-chip ${selected.has(s.id) ? 'active' : ''}" data-symptom="${s.id}">${s.label}</button>`).join('')}
+                </div>
+              </div>
+            `).join('')}
+            <div id="tcm-symptom-chain-banner" class="tcm-chain-banner" hidden>
+              <div id="tcm-symptom-chain-text"></div>
               <button type="button" id="tcm-symptom-chain-apply-btn" class="tcm-primary-btn">一鍵帶入證候紀錄</button>
+            </div>
+            <div class="tcm-inquiry-actions">
+              <button type="button" id="tcm-inquiry-save-btn" class="tcm-primary-btn">儲存聞問紀錄</button>
             </div>
           </div>
         `;
+        let activeChains = [];
         const checkChain = () => {
           const banner = container.querySelector('#tcm-symptom-chain-banner');
-          if (!banner) return;
-          const hit = selected.has('afternoon_fatigue') && selected.has('insomnia_onset') && selected.has('frequent_sighing');
-          banner.hidden = !hit;
+          const textEl = container.querySelector('#tcm-symptom-chain-text');
+          if (!banner || !textEl) return;
+          activeChains = chains.filter(c => c.match());
+          if (activeChains.length > 0) {
+            textEl.innerHTML = activeChains.map(c => `<div><strong>偵測到「${c.title}」</strong>：${c.desc}</div>`).join('');
+            banner.hidden = false;
+          } else {
+            textEl.innerHTML = '';
+            banner.hidden = true;
+          }
         };
         container.querySelectorAll('[data-symptom]').forEach((btn) => {
           btn.addEventListener('click', () => {
@@ -116,7 +217,20 @@
         const applyBtn = container.querySelector('#tcm-symptom-chain-apply-btn');
         if (applyBtn) {
           applyBtn.addEventListener('click', () => {
-            this.handleTcmSave('inquiry', { symptoms: Array.from(selected), chain: 'qi_stagnation_chain' });
+            this.handleTcmSave('inquiry', {
+              symptoms: Array.from(selected),
+              chains: activeChains.map(c => c.id),
+              chain: activeChains[0] ? activeChains[0].id : ''
+            });
+          });
+        }
+        const saveBtn = container.querySelector('#tcm-inquiry-save-btn');
+        if (saveBtn) {
+          saveBtn.addEventListener('click', () => {
+            this.handleTcmSave('inquiry', {
+              symptoms: Array.from(selected),
+              chains: activeChains.map(c => c.id)
+            });
           });
         }
         checkChain();
@@ -125,9 +239,6 @@
       renderTcmConstitutionPanel(container) {
         container.innerHTML = `
           <div id="tcm-constitution-panel" class="tcm-constitution-panel">
-            <div id="tcm-constitution-disclaimer" class="tcm-warning-banner">
-              ⚠️ 體質分數與圖表僅供「臨床衛教輔助參考」，實際診斷與治療方針請依執業中醫師專業判斷為準。
-            </div>
             <div class="tcm-constitution-actions">
               <button type="button" id="tcm-open-questionnaire-btn" class="tcm-primary-btn">開啟 CCMQ-30 / BCQ 現場問卷</button>
             </div>
