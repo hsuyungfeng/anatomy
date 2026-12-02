@@ -737,10 +737,14 @@ class MedicalRecordApp {
         if (faceSvg) faceSvg.hidden = true;
 
         if (canvas) {
-          canvas.style.display = 'block';
-          if (canvas.width === 0 || canvas.height === 0) {
-            canvas.width = 800;
-            canvas.height = 600;
+          if (systemId === 'tcm') {
+            canvas.style.display = 'none';
+          } else {
+            canvas.style.display = 'block';
+            if (canvas.width === 0 || canvas.height === 0) {
+              canvas.width = 800;
+              canvas.height = 600;
+            }
           }
         }
         if (toggleBtn) {
@@ -750,8 +754,8 @@ class MedicalRecordApp {
         }
       }
 
-      // 載入底層圖像（乳牙與臉部純 SVG 系統無底層點陣圖檔，跳過）
-      if (systemId !== 'primary_teeth' && systemId !== 'face') {
+      // 載入底層圖像（乳牙、臉部與中醫純 SVG 系統無底層點陣圖檔，跳過）
+      if (systemId !== 'primary_teeth' && systemId !== 'face' && systemId !== 'tcm') {
         const system = this.anatomicalSystems.systems.find(
           s => s.id === systemId
         );

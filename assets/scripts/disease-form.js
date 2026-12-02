@@ -53,7 +53,9 @@ class DiseaseForm {
       }
 
       if (!systemCategory) {
-        console.warn(`未找到系統的疾病: ${systemId}`);
+        if (systemId !== 'face' && systemId !== 'tcm') {
+          console.warn(`未找到系統的疾病: ${systemId}`);
+        }
         this.diseases = [];
         return;
       }
