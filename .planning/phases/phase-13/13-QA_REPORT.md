@@ -59,3 +59,51 @@
 
 - 所有測試資料為合成值（`GRP-QA-13`、`qa-f1-0001`、1x1 透明 PNG 等），零真實 PHI
 - 收尾：靜態伺服器 8123 已停止（埠已釋放）；repo `git status` 與 session 開始時完全一致（QA 零污染）；scratch 腳本留存於 `~/.hermes/cache/scratch/phase13_qa/`（tcm_live_check.py、f1_repro.py）可復用
+
+---
+
+# 第二輪最終重驗（Tester: Hermes，2026-12-02 12:40–12:55 CST）
+
+- **被重驗版本**：分支 `feat/phase-13-tcm`，HEAD `561d33084cdf7682df900c483ac8f20e366ac262`（e174d61 fix + 561d330 docs，自 271de25 起）
+- **總結論**：**FAIL（1 中severity 剩餘阻擋項 F-3）**。F-1 產品修復實機確認 PASS、準則 1 全部達標、sw v45 一致、套件 93/0/0；但 Executor 為 F-2 補上的測試斷言經實證**全部恆真（tautological），不具任何回歸防禦能力**，且 F-1 回歸斷言同構恆真 — 違反本 repo AGENTS.md 的 TDD 規則（「先寫測試，並證明它在修改前會失敗」：兩組新斷言對修改前代碼同樣通過）。
+
+## 逐項結果
+
+| # | 重驗項 | 結果 | 實測證據 |
+|---|--------|------|----------|
+| 1 | 分支 = feat/phase-13-tcm @ 561d330 且 git status 完全乾淨 | PASS | `git rev-parse HEAD` = 561d33084cdf…；`git status --porcelain` 空輸出（commit 後與跑完 93 項測試後各查一次，皆空）。diff 271de25..561d330 僅含：app-records.js（F-1 修復）、phase13 測試（F-2 斷言）、sw.js（v45）、.gitignore（+.omc/）、baseline 兩檔（僅 sw.js 與 clearRecords 雜湊，符合「diff 只出現在改過的方法」）、規劃/openspec/QA 文件 commit |
+| 2 | F-1 修正（f1_repro 重驗） | **PASS** | 實機重現（f1_reverify.py）：stub `TcmMediaStore.clearAll` reject 後 `app.clearRecords()` → toast = **「清空失敗：舌象照片未能清除，病歷已保留」（error 級）**、無「已清空所有病歷」、病歷保留（remaining=1、localStorage 仍有紀錄）；正常路徑對照 → toast「已清空所有病歷」且 remaining=0。修復代碼 review：`await clearAll()` + `res.ok === false || res.mediaCleared === false` 分支 + error 通知 |
+| 3 | TCM-06 含真實 ANATOMY_INIT 拒絕斷言 | **FAIL → F-3** | 斷言存在但恆真（見下 F-3 實證） |
+| 4 | `run_all.py --with-snapshot` 93/0/0 | PASS（但含 F-3 恆真斷言） | 實際輸出 `測試結果: 通過 93, 失敗 0, 跳過 0`，exit 0；原型快照 99 方法一致；跑後 `git status` 仍空 |
+| 5 | sw.js v45 一致性（附加） | PASS | CACHE_NAME=anatomy-v45；56 項資產磁碟零缺失（非 CDN）；index.html 全部 script/css 引用皆在快取清單；多餘項僅有意義的 `/`、index.html、manifest.json、2 個 CDN URL |
+
+## 剩餘失敗項目
+
+### F-3（severity: 中，阻擋）新增測試斷言恆真，不具回歸防禦能力
+
+- **位置**：`doc/tests/phase13_tcm_system_test.py` — TCM-02 `test_tongue_zone_click_iso_and_indexeddb_phi_hygiene` 的 F-1 回歸斷言（:113-123）與 TCM-06 `test_blueprint_report_png_fhir_and_xss_safety` 的 ANATOMY_INIT 斷言（:269-294）
+- **實證 A（TCM-06 恆真，Chromium 引擎行為）**：
+  1. 實測 `window.dispatchEvent(new MessageEvent('message', {origin: 白名單origin, data:{source:'doctor-consultation', type:'ANATOMY_INIT', payload:{caseGroupId:'GRP-REACH-01'}}})` → `app.currentTcmCaseGroupId` 保持 undefined
+  2. 分離實驗：直調 `app.consultationBridge._boundMessageHandler({origin, data})` → **成功接受** `GRP-DIRECT-01`（handler 邏輯本身完好）；另掛一個普通 `window.addEventListener('message', probe)` 再 dispatchEvent → **探针也未觸發**（`listenerFired: null`）
+  3. 結論：**Chromium 不將合成的 `MessageEvent`（type='message'）經 `dispatchEvent` 交付給任何 'message' 監聽器**。故 TCM-06 三項 `assert init_res[…]'s None` 全數恆真 — 即使把 ANATOMY_INIT 的 origin 白名單與 caseGroupId 正則整段刪掉，測試仍会通过
+- **實證 B（TCM-02 F-1 斷言恆真，selector 不存在）**：
+  1. `showNotification('QA-C1-PROBE', 'error')` 後實測：通知 div 的 `className === ""`（無 class），`document.querySelector('.notification--error, .toast--error, [data-type="error"], .notification')` → **null**
+  2. 全庫 grep：`notification--error` / `toast--error` / `data-type="error"` / `class="notification"` 於 index.html 與 assets/ **零命中** — selector 指向不存在的 class 慣例
+  3. 故 `f1_msg` 恆為 `''`，`assert "已清空所有病歷" not in f1_msg` 恆真 — 對修改前（271de25 的 broken 版）代碼同樣通過
+- **影響**：無現行安全風險（產品碼經第一輪六向量實測 + 本輪直調實驗確認正確），但 (a) 套件與 docstring 持續宣稱不存在的覆蓋；(b) 未來任何 origin/caseGroupId 驗證或 fail-closed 通知的回歸都**不會被套件捕獲**；(c) 違反 repo AGENTS.md TDD 規則
+- **修法建議（供 Executor）**：
+  1. TCM-06：改用**直調** `window.app.consultationBridge._boundMessageHandler({ origin, data })`（本輪已實證此路徑有效），origin 取 `'https://evil.example.com'`（白名單外）與 `window.location.origin`（白名單內）搭配合法/65字元/HTML caseGroupId；或維持第一輪證實有效的真 iframe `postMessage`（data: URL 取得真 'null' origin）
+  2. TCM-02：通知文字改從 `#notification-container > div` 读取（`Array.from(document.querySelectorAll('#notification-container > div')).map(e => e.textContent)`），勿依賴不存在的 class
+  3. 依 TDD 規則，修好的斷言須在 271de25 代碼上先證實會失敗（至少 F-1 斷言：對 broken clearRecords 應捕獲「已清空所有病歷」）
+- **重驗方式**：Executor 交回後重跑 `run_all.py --with-snapshot`（93/0/0）+ 以本輪 scratch 腳本複核斷言有效性（`c2_deepdive.py` D4 應變達、TCM-02 selector 應捕獲到 toast 文字）
+
+## 新增觀察項
+
+- **O-4（低）**：F-1 修復的 error 訊息「清空失敗：舌象照片未能清除，病歷已保留」為 (a) 硬編碼中文（未走 I18N.t，英文模式仍顯示中文）；(b) 舌象專有名詞 — 在 Phase 12 既有的「confirm 取消」路徑（無任何 TCM 資料、回傳 `{ok:false, mediaCleared:false}`）也會顯示同樣訊息，語義略偏。屬措辭/i18n 小瑕疵，不阻擋
+- **O-2/O-3 已解除**：.omc/ 已入 .gitignore；規劃/openspec 文件已於 561d330 commit
+
+## 第二輪收尾
+
+- 靜態伺服器 8123 已停止（埠已釋放）；測試資料全為合成值零 PHI
+- repo 狀態：commit 後與跑完測試後 `git status` 皆空；本追加記錄本身為唯一修改檔（QA 報告，依任務書要求追加）
+- 新增 scratch 腳本：`~/.hermes/cache/scratch/phase13_qa/` 下 f1_reverify.py、assertion_vacuity_check.py、c2_deepdive.py（可複用）

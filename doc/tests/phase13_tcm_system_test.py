@@ -117,9 +117,10 @@ def test_tongue_zone_click_iso_and_indexeddb_phi_hygiene(browser: Browser, base_
             window.confirm = () => true;
             await window.app.clearRecords();
             window.TcmMediaStore.clearAll = origClearAll;
-            const toast = document.querySelector('.notification--error, .toast--error, [data-type="error"], .notification');
-            return toast ? toast.textContent : '';
+            const container = document.querySelector('#notification-container');
+            return container ? container.textContent : '';
         }""")
+        assert "清空失敗" in f1_msg, f"clearAll 失敗時應顯示清空失敗警示，實際: {f1_msg}"
         assert "已清空所有病歷" not in f1_msg, "clearAll 失敗時不可顯示「已清空所有病歷」"
 
         # 正常 clearAll() 應級聯清除 IndexedDB
@@ -266,32 +267,45 @@ def test_blueprint_report_png_fhir_and_xss_safety(browser: Browser, base_url: st
         bundle = page.evaluate("() => window.TcmTranslator.exportFhirTwcmBundle([])")
         assert bundle.get("resourceType") == "Bundle" and bundle.get("type") == "collection"
 
-        # F-2: ANATOMY_INIT 安全驗證（非法 origin、65 字元 caseGroupId、含 HTML 標籤 caseGroupId 均被拒絕）
+        # F-2/F-3: ANATOMY_INIT 安全驗證（先正向對照，再驗證 3 個負向案例均被拒絕且不覆蓋有效值）
         init_res = page.evaluate("""() => {
+            const bridge = window.app.consultationBridge;
             window.app.currentTcmCaseGroupId = undefined;
-            window.dispatchEvent(new MessageEvent('message', {
+
+            // 正向對照：合法 origin + 合法 caseGroupId
+            bridge._boundMessageHandler({
+                origin: window.location.origin,
+                data: { source: 'doctor-consultation', type: 'ANATOMY_INIT', payload: { caseGroupId: 'CASE-OK-01' } }
+            });
+            const afterValid = window.app.currentTcmCaseGroupId;
+
+            // 負向 1：非法 origin
+            bridge._boundMessageHandler({
                 origin: 'https://evil.example.com',
-                data: { source: 'doctor-consultation', type: 'ANATOMY_INIT', payload: { caseGroupId: 'GRP-VALID-01' } }
-            }));
+                data: { source: 'doctor-consultation', type: 'ANATOMY_INIT', payload: { caseGroupId: 'CASE-EVIL-01' } }
+            });
             const afterEvilOrigin = window.app.currentTcmCaseGroupId;
 
-            window.dispatchEvent(new MessageEvent('message', {
+            // 負向 2：65 字元 caseGroupId
+            bridge._boundMessageHandler({
                 origin: window.location.origin,
                 data: { source: 'doctor-consultation', type: 'ANATOMY_INIT', payload: { caseGroupId: 'A'.repeat(65) } }
-            }));
+            });
             const afterTooLong = window.app.currentTcmCaseGroupId;
 
-            window.dispatchEvent(new MessageEvent('message', {
+            // 負向 3：含 HTML 標籤 caseGroupId
+            bridge._boundMessageHandler({
                 origin: window.location.origin,
                 data: { source: 'doctor-consultation', type: 'ANATOMY_INIT', payload: { caseGroupId: '<b>bad</b>' } }
-            }));
+            });
             const afterHtml = window.app.currentTcmCaseGroupId;
 
-            return { afterEvilOrigin, afterTooLong, afterHtml };
+            return { afterValid, afterEvilOrigin, afterTooLong, afterHtml };
         }""")
-        assert init_res["afterEvilOrigin"] is None, "非法 origin 必須被拒絕"
-        assert init_res["afterTooLong"] is None, "65 字元 caseGroupId 必須被拒絕"
-        assert init_res["afterHtml"] is None, "含 HTML 標籤 caseGroupId 必須被拒絕"
+        assert init_res["afterValid"] == "CASE-OK-01", "合法 origin 與合法 caseGroupId 必須被接受"
+        assert init_res["afterEvilOrigin"] == "CASE-OK-01", "非法 origin 必須被拒絕且不覆蓋有效值"
+        assert init_res["afterTooLong"] == "CASE-OK-01", "65 字元 caseGroupId 必須被拒絕且不覆蓋有效值"
+        assert init_res["afterHtml"] == "CASE-OK-01", "含 HTML 標籤 caseGroupId 必須被拒絕且不覆蓋有效值"
     finally:
         context.close()
 
