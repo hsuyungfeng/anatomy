@@ -1,0 +1,63 @@
+{
+  "_meta": {
+    "version": "1.0.0",
+    "updatedAt": "2026-12-02",
+    "disclaimer": "以下內容僅為個人健康管理與生活衛教輔助參考，非醫療廣告或療效保證；實際診斷與調理方案請依執業中醫師評估為準。",
+    "sources": [
+      {
+        "standard": "診所自費健康管理衛教語氣規範（中性合規醫療衛教）",
+        "url": "local://openspec/changes/add-tcm-record-system/design.md",
+        "retrievedAt": "2026-12-02",
+        "verificationStatus": "待確認（13-04 前須經診所法遵與執業中醫師最終確認）"
+      }
+    ]
+  },
+  "specialtyTemplates": [
+    {
+      "id": "anti_aging",
+      "zh": "全方位健管與抗衰調理",
+      "en": "Comprehensive Wellness & Vitality",
+      "focus": "維持日常能量儲備、循環代謝與睡眠品質",
+      "greenFoods": ["深色蔬菜", "優質蛋白", "黑芝麻", "溫熱開水"],
+      "redFoods": ["過度精製糖分", "冰冷含糖飲料", "深夜油炸物"],
+      "acupoints": ["足三里 (ST36)", "氣海 (CV6)", "太衝 (LR3)"]
+    },
+    {
+      "id": "sleep_autonomic",
+      "zh": "睡眠與自律神經調理",
+      "en": "Sleep & Autonomic Balance",
+      "focus": "協助放鬆神經張力、建立規律作息節律",
+      "greenFoods": ["小米", "百合", "蓮子", "溫牛奶或無咖啡因花草茶"],
+      "redFoods": ["午後濃茶咖啡", "睡前酒精", "辛辣刺激食物"],
+      "acupoints": ["神門 (HT7)", "內關 (PC6)", "三陰交 (SP6)"]
+    },
+    {
+      "id": "weight_metabolism",
+      "zh": "體重與代謝管理",
+      "en": "Weight & Metabolic Management",
+      "focus": "支持消化運化效率與水分代謝平衡",
+      "greenFoods": ["薏仁", "冬瓜", "高纖蔬果", "適量薑絲溫湯"],
+      "redFoods": ["手搖含糖飲", "勾芡濃湯", "生冷沙拉過量"],
+      "acupoints": ["豐隆 (ST40)", "中脘 (CV12)", "天樞 (ST25)"]
+    },
+    {
+      "id": "fertility_gynecology",
+      "zh": "備孕與婦科調理",
+      "en": "Preconception & Gynecological Care",
+      "focus": "維護骨盆循環溫暖與週期節律平衡",
+      "greenFoods": ["紅棗", "枸杞", "溫性熟食", "優質鐵質食材"],
+      "redFoods": ["冰品冷飲", "生冷瓜果過量", "熬夜高壓飲食"],
+      "acupoints": ["關元 (CV4)", "三陰交 (SP6)", "血海 (SP10)"]
+    }
+  ],
+  "symptomChains": [
+    {
+      "id": "qi_stagnation_chain",
+      "requiredSymptoms": ["afternoon_fatigue", "insomnia_onset", "frequent_sighing"],
+      "titleZh": "氣機鬱滯連鎖反應",
+      "titleEn": "Qi Stagnation Symptom Chain",
+      "explanationZh": "下午易疲倦、晚上難入睡與偶爾嘆氣同時出現，常反映日間壓力調節負荷較高，氣機疏泄較不順暢。",
+      "suggestedPattern": "肝氣鬱結傾向（臨床輔助參考）"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "_meta": {
+    "version": "1.0.0",
+    "updatedAt": "2026-12-02",
+    "disclaimer": "體質分數與推估結果僅供臨床衛教輔助參考，實際辨證請依執業中醫師專業判斷為準。",
+    "sources": [
+      {
+        "standard": "中華中醫藥學會標準 ZYYXH/T157-2009《中醫體質分類與判定》（王琦九分法 CCMQ）",
+        "url": "https://www.cacm.org.cn/",
+        "retrievedAt": "2026-12-02",
+        "verificationStatus": "待確認（離線環境未連線核對標準全文）"
+      },
+      {
+        "standard": "台灣體質問卷 Body Constitution Questionnaire (BCQ) — 陽虛／陰虛／痰瘀三軸架構",
+        "url": "https://www.mohw.gov.tw/",
+        "retrievedAt": "2026-12-02",
+        "verificationStatus": "待確認（離線環境未連線核對原始論文閾值）"
+      }
+    ]
+  },
+  "ccmqTypes": [
+    { "id": "balanced", "zh": "平和質", "en": "Balanced", "threshold": 60 },
+    { "id": "qi_deficiency", "zh": "氣虛質", "en": "Qi-Deficiency", "threshold": 40 },
+    { "id": "yang_deficiency", "zh": "陽虛質", "en": "Yang-Deficiency", "threshold": 40 },
+    { "id": "yin_deficiency", "zh": "陰虛質", "en": "Yin-Deficiency", "threshold": 40 },
+    { "id": "phlegm_dampness", "zh": "痰濕質", "en": "Phlegm-Dampness", "threshold": 40 },
+    { "id": "damp_heat", "zh": "濕熱質", "en": "Damp-Heat", "threshold": 40 },
+    { "id": "blood_stasis", "zh": "血瘀質", "en": "Blood-Stasis", "threshold": 40 },
+    { "id": "qi_stagnation", "zh": "氣鬱質", "en": "Qi-Stagnation", "threshold": 40 },
+    { "id": "inherited_special", "zh": "特稟質", "en": "Inherited-Special", "threshold": 40 }
+  ],
+  "bcqAxes": [
+    { "id": "bcq_yang_def", "zh": "陽虛軸 (BCQ+)", "en": "Yang-Deficiency Axis", "max": 100, "threshold": 45 },
+    { "id": "bcq_yin_def", "zh": "陰虛軸 (BCQ-)", "en": "Yin-Deficiency Axis", "max": 100, "threshold": 45 },
+    { "id": "bcq_phlegm_stasis", "zh": "痰瘀軸 (BCQs)", "en": "Phlegm-Stasis Axis", "max": 100, "threshold": 45 }
+  ],
+  "fiveElements": [
+    { "id": "wood", "zh": "木（肝膽）", "en": "Wood (Liver)", "color": "#22c55e" },
+    { "id": "fire", "zh": "火（心）", "en": "Fire (Heart)", "color": "#ef4444" },
+    { "id": "earth", "zh": "土（脾胃）", "en": "Earth (Spleen)", "color": "#eab308" },
+    { "id": "metal", "zh": "金（肺）", "en": "Metal (Lung)", "color": "#94a3b8" },
+    { "id": "water", "zh": "水（腎）", "en": "Water (Kidney)", "color": "#3b82f6" }
+  ]
+}

@@ -47,6 +47,7 @@ class RecordManager {
     if (sys === 'face')  return !!record.faceRegionId;
     if (sys === 'eye')   return !!(record.structureId || (record.side && !record.fdiNumber)) && !record.bodyRegionId && !record.bodyPart && !record.faceRegionId && !record.operationType;
     if (sys === 'body')  return !!(record.bodyRegionId || record.bodyPart || (record.operationType && !record.faceRegionId));
+    if (sys === 'tcm')   return !!(record.tcmDomain || record.system === 'tcm');
     return false;
   }
 
@@ -86,6 +87,7 @@ class RecordManager {
     if (RecordManager.matchesSystem(anno, 'body')) return 'body';
     if (RecordManager.matchesSystem(anno, 'eye')) return 'eye';
     if (RecordManager.matchesSystem(anno, 'teeth')) return 'teeth';
+    if (RecordManager.matchesSystem(anno, 'tcm')) return 'tcm';
     return 'unknown';
   }
 
@@ -498,14 +500,48 @@ class RecordManager {
   }
 
   /**
+   * 依中醫領域與就診次查詢 TCM 紀錄（唯讀）
+   * @param {string|null} domain - tongue / pulse / inquiry / constitution / blueprint
+   * @param {string|null} encounterId - 選配就診次 ID
+   * @returns {Array}
+   */
+  getTcmRecordsByDomain(domain = null, encounterId = null) {
+    return this.getAnnotationsBySystem('tcm').filter((r) => {
+      if (domain && r.tcmDomain !== domain) return false;
+      if (encounterId && r.encounterId !== encounterId) return false;
+      return true;
+    });
+  }
+
+  /**
    * 刪除標註（相容 (annotationId) 與 (systemId, annotationId) 兩種呼叫方式）
-   * @returns {boolean} 是否刪除成功
+   * 若包含 TCM 媒體引用，採 fail-closed 級聯刪除 IndexedDB 照片
+   * @returns {boolean|Promise<boolean>} 是否刪除成功
    */
   deleteAnnotation(arg1, arg2) {
     const systemId = arg2 !== undefined ? arg1 : null;
     const annotationId = arg2 !== undefined ? arg2 : arg1;
 
     const records = this.getAllAnnotationsRaw();
+    const targetRecord = records.find(a => a.annotationId === annotationId);
+    if (!targetRecord) return false;
+
+    const mediaId = targetRecord.mediaRef && targetRecord.mediaRef.mediaId;
+    if (mediaId) {
+      if (typeof window === 'undefined' || !window.TcmMediaStore || typeof window.TcmMediaStore.deletePhoto !== 'function') {
+        console.error('[RecordManager] TcmMediaStore 不可用，中止刪除含媒體之紀錄（fail-closed）');
+        return false;
+      }
+      try {
+        Promise.resolve(window.TcmMediaStore.deletePhoto(mediaId)).catch((err) => {
+          console.error('[RecordManager] 級聯刪除照片失敗:', err);
+        });
+      } catch (err) {
+        console.error('[RecordManager] 級聯刪除照片失敗:', err);
+        return false;
+      }
+    }
+
     const filtered = records.filter(a => a.annotationId !== annotationId);
     if (filtered.length === records.length) return false;
 
@@ -1138,16 +1174,38 @@ class RecordManager {
   }
 
   /**
-   * 清除所有病歷
-   * @returns {boolean} 是否成功
+   * 清除所有病歷（若含 TCM 媒體引用或 TcmMediaStore 存在，採 fail-closed 級聯清除 IndexedDB）
+   * @returns {Promise<{ok: boolean, mediaCleared: boolean}>|{ok: boolean, mediaCleared: boolean}}
    */
-  clearAll() {
-    if (confirm('確認清空所有病歷？')) {
-      this.replaceAllAnnotations([]);
-      dispatchEvent('records:cleared');
-      return true;
+  async clearAll() {
+    if (!confirm('確認清空所有病歷？')) {
+      return { ok: false, mediaCleared: false };
     }
-    return false;
+    const records = this.getAllAnnotationsRaw();
+    const hasTcmMedia = records.some(r => r && r.mediaRef && r.mediaRef.mediaId);
+    if (typeof window === 'undefined' || !window.TcmMediaStore || typeof window.TcmMediaStore.clearAll !== 'function') {
+      if (hasTcmMedia || records.some(r => RecordManager.matchesSystem(r, 'tcm'))) {
+        console.error('[RecordManager] TcmMediaStore 不可用，無法安全清除舌象照片（fail-closed）');
+        dispatchEvent('records:clear-failed', { reason: 'TcmMediaStore unavailable', mediaCleared: false });
+        return { ok: false, mediaCleared: false };
+      }
+    } else {
+      try {
+        const res = await window.TcmMediaStore.clearAll();
+        if (res === false || (res && res.ok === false)) {
+          dispatchEvent('records:clear-failed', { reason: 'TcmMediaStore.clearAll failed', mediaCleared: false });
+          return { ok: false, mediaCleared: false };
+        }
+      } catch (err) {
+        console.error('[RecordManager] 清除 IndexedDB 照片失敗（fail-closed）:', err);
+        dispatchEvent('records:clear-failed', { reason: err.message, mediaCleared: false });
+        return { ok: false, mediaCleared: false };
+      }
+    }
+
+    this.replaceAllAnnotations([]);
+    dispatchEvent('records:cleared');
+    return { ok: true, mediaCleared: true };
   }
 
   /**

@@ -43,6 +43,7 @@ import layout_test
 import i18n_test
 import phase11_clinical_edu_test
 import phase12_face_system_test
+import phase13_tcm_system_test
 import snapshot_prototype
 from playwright.sync_api import sync_playwright
 
@@ -452,6 +453,25 @@ def main():
 
                 print("\n--- 執行 Phase 12 臉部獨立系統測試 ---")
                 for test_func in phase12_face_system_test.TESTS:
+                    test_name = test_func.__name__
+                    skip_reason = getattr(test_func, "SKIP_REASON", None)
+
+                    if skip_reason:
+                        print(f"[SKIP] {test_name}\n       原因: {skip_reason}")
+                        skipped += 1
+                        continue
+
+                    try:
+                        test_func(browser, base_url)
+                        print(f"[PASS] {test_name}")
+                        passed += 1
+                    except Exception as err:
+                        print(f"[FAIL] {test_name}")
+                        print(f"       錯誤訊息: {err}")
+                        failed += 1
+
+                print("\n--- 執行 Phase 13 中醫結構化病歷系統測試 ---")
+                for test_func in phase13_tcm_system_test.TESTS:
                     test_name = test_func.__name__
                     skip_reason = getattr(test_func, "SKIP_REASON", None)
 

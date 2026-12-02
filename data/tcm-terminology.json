@@ -1,0 +1,73 @@
+{
+  "_meta": {
+    "version": "1.0.0",
+    "updatedAt": "2026-12-02",
+    "disclaimer": "本詞庫僅供臨床衛教與結構化病歷輔助參考，實際診斷與治療方針請依執業中醫師專業判斷為準。",
+    "sources": [
+      {
+        "standard": "ISO 23961-1:2021 (Traditional Chinese medicine — Vocabulary for diagnostics — Part 1: Tongue)",
+        "url": "https://www.iso.org/standard/77489.html",
+        "retrievedAt": "2026-12-02",
+        "verificationStatus": "待確認（離線環境未連線核對條文原文）"
+      },
+      {
+        "standard": "ISO 23961-2:2021 (Traditional Chinese medicine — Vocabulary for diagnostics — Part 2: Pulse)",
+        "url": "https://www.iso.org/standard/77490.html",
+        "retrievedAt": "2026-12-02",
+        "verificationStatus": "待確認（離線環境未連線核對條文原文）"
+      },
+      {
+        "standard": "ISO 22894:2020 (Traditional Chinese medicine — Pulse waveform format)",
+        "url": "https://www.iso.org/standard/74137.html",
+        "retrievedAt": "2026-12-02",
+        "verificationStatus": "待確認（離線環境未連線核對條文原文）"
+      },
+      {
+        "standard": "WHO ICD-11 MMS Chapter 26 (Traditional Medicine Conditions — Module I / TM1)",
+        "url": "https://icd.who.int/browse/2024-01/mms/en#1442995018",
+        "retrievedAt": "2026-12-02",
+        "verificationStatus": "待確認（離線環境未連線核對最新修訂碼）"
+      }
+    ]
+  },
+  "tongueZones": [
+    { "id": "tongue-tip", "zh": "舌尖（心肺）", "en": "Tongue Tip (Heart/Lung)", "organ": "心肺" },
+    { "id": "tongue-center", "zh": "舌中（脾胃）", "en": "Tongue Center (Spleen/Stomach)", "organ": "脾胃" },
+    { "id": "tongue-side-left", "zh": "左舌邊（肝膽）", "en": "Left Margin (Liver/Gallbladder)", "organ": "肝膽" },
+    { "id": "tongue-side-right", "zh": "右舌邊（肝膽）", "en": "Right Margin (Liver/Gallbladder)", "organ": "肝膽" },
+    { "id": "tongue-root", "zh": "舌根（腎／下焦）", "en": "Tongue Root (Kidney/Lower Jiao)", "organ": "腎" },
+    { "id": "sublingual-veins", "zh": "舌下絡脈", "en": "Sublingual Veins", "organ": "氣血循環" }
+  ],
+  "tongueIsoFeatures": [
+    { "code": "TNG-C-PALE", "category": "color", "zh": "淡白舌", "en": "Pale tongue", "metaphor": "氣血能量偏低，像陽光不足的葉片" },
+    { "code": "TNG-C-RED", "category": "color", "zh": "紅舌", "en": "Red tongue", "metaphor": "身體內在熱象較明顯，像引擎散熱偏忙" },
+    { "code": "TNG-C-PURPLE", "category": "color", "zh": "紫暗舌", "en": "Purplish/dark tongue", "metaphor": "微循環流動較緩，像河道流速變慢" },
+    { "code": "TNG-C-YELLOW-GREASY", "category": "coating", "zh": "黃膩苔", "en": "Yellow greasy coating", "metaphor": "消化代謝負荷與濕熱偏重" },
+    { "code": "TNG-C-WHITE-THIN", "category": "coating", "zh": "薄白苔", "en": "Thin white coating", "metaphor": "正常或輕微表層調節狀態" },
+    { "code": "TNG-S-TEETH-MARKS", "category": "shape", "zh": "齒痕舌", "en": "Teeth-marked tongue", "metaphor": "水分代謝較慢，舌邊呈現輕微水腫壓痕" },
+    { "code": "TNG-S-CRACKED", "category": "shape", "zh": "裂紋舌", "en": "Cracked tongue", "metaphor": "津液滋潤度不足，像土地略顯乾燥" },
+    { "code": "TNG-V-ENGORGED", "category": "sublingual", "zh": "舌下絡脈青紫怒張", "en": "Engorged sublingual veins", "metaphor": "末梢微循環張力較高" }
+  ],
+  "pulsePositions": [
+    { "id": "left-cun", "hand": "left", "pos": "cun", "zh": "左寸（心）", "en": "Left Cun (Heart)" },
+    { "id": "left-guan", "hand": "left", "pos": "guan", "zh": "左關（肝膽）", "en": "Left Guan (Liver/GB)" },
+    { "id": "left-chi", "hand": "left", "pos": "chi", "zh": "左尺（腎陰）", "en": "Left Chi (Kidney Yin)" },
+    { "id": "right-cun", "hand": "right", "pos": "cun", "zh": "右寸（肺）", "en": "Right Cun (Lung)" },
+    { "id": "right-guan", "hand": "right", "pos": "guan", "zh": "右關（脾胃）", "en": "Right Guan (Spleen/Stomach)" },
+    { "id": "right-chi", "hand": "right", "pos": "chi", "zh": "右尺（命門腎陽）", "en": "Right Chi (Kidney Yang)" }
+  ],
+  "pulseTypes": [
+    { "code": "PLS-FLOATING", "zh": "浮脈", "en": "Floating", "metaphor": "脈象偏表層，像水面輕浮的木片" },
+    { "code": "PLS-DEEP", "zh": "沉脈", "en": "Deep", "metaphor": "需深按才明顯，像能量潛藏在深處" },
+    { "code": "PLS-WIRY", "zh": "弦脈", "en": "Wiry", "metaphor": "觸感緊繃有張力，像拉緊的琴弦" },
+    { "code": "PLS-SLIPPERY", "zh": "滑脈", "en": "Slippery", "metaphor": "圓滑流利，像盤中滾動的珠子" },
+    { "code": "PLS-THREADY", "zh": "細脈", "en": "Thready", "metaphor": "脈形較細微，像細絲般柔和" }
+  ],
+  "icd11Tm1Samples": [
+    { "code": "SE70", "zh": "氣虛證", "en": "Qi deficiency pattern" },
+    { "code": "SE81", "zh": "肝氣鬱結證", "en": "Liver qi stagnation pattern" },
+    { "code": "SF10", "zh": "痰濕內阻證", "en": "Phlegm-dampness pattern" },
+    { "code": "SE72", "zh": "腎陽虛證", "en": "Kidney yang deficiency pattern" },
+    { "code": "SE73", "zh": "腎陰虛證", "en": "Kidney yin deficiency pattern" }
+  ]
+}
