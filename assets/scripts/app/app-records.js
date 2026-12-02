@@ -29,14 +29,18 @@ defineAppMethods({
    * 清空病歷
    */
   async clearRecords() {
-    if (this.recordManager && this.recordManager.clearAll()) {
-      this.loadAnnotations(this.currentSystemId);
-      await this.loadAndDisplayRecords();
-      if (this.recordStatistics) {
-        this.recordStatistics.updateDisplay();
-      }
-      showNotification(window.I18N ? window.I18N.t('notify.clearAllSuccess') : '已清空所有病歷', 'info');
+    if (!this.recordManager) return;
+    const res = await this.recordManager.clearAll();
+    if (!res || (typeof res === 'object' && (res.ok === false || res.mediaCleared === false))) {
+      showNotification('清空失敗：舌象照片未能清除，病歷已保留', 'error');
+      return;
     }
+    this.loadAnnotations(this.currentSystemId);
+    await this.loadAndDisplayRecords();
+    if (this.recordStatistics) {
+      this.recordStatistics.updateDisplay();
+    }
+    showNotification(window.I18N ? window.I18N.t('notify.clearAllSuccess') : '已清空所有病歷', 'info');
   },
 
   /**

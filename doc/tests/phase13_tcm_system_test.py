@@ -110,6 +110,18 @@ def test_tongue_zone_click_iso_and_indexeddb_phi_hygiene(browser: Browser, base_
         assert isinstance(fail_closed_res, dict) and fail_closed_res.get("mediaCleared") is False, \
             "TcmMediaStore 缺失時 clearAll() 必須 fail-closed 回傳 mediaCleared: false"
 
+        # F-1 回歸斷言：stub TcmMediaStore.clearAll reject 後呼叫 clearRecords() 必須顯示錯誤警示而非成功通知
+        f1_msg = page.evaluate("""async () => {
+            const origClearAll = window.TcmMediaStore.clearAll;
+            window.TcmMediaStore.clearAll = () => Promise.reject(new Error('Simulated IDB failure'));
+            window.confirm = () => true;
+            await window.app.clearRecords();
+            window.TcmMediaStore.clearAll = origClearAll;
+            const toast = document.querySelector('.notification--error, .toast--error, [data-type="error"], .notification');
+            return toast ? toast.textContent : '';
+        }""")
+        assert "已清空所有病歷" not in f1_msg, "clearAll 失敗時不可顯示「已清空所有病歷」"
+
         # 正常 clearAll() 應級聯清除 IndexedDB
         cleared = page.evaluate("""async () => {
             window.confirm = () => true;
@@ -253,6 +265,33 @@ def test_blueprint_report_png_fhir_and_xss_safety(browser: Browser, base_url: st
         # FHIR R4 Bundle 匯出
         bundle = page.evaluate("() => window.TcmTranslator.exportFhirTwcmBundle([])")
         assert bundle.get("resourceType") == "Bundle" and bundle.get("type") == "collection"
+
+        # F-2: ANATOMY_INIT 安全驗證（非法 origin、65 字元 caseGroupId、含 HTML 標籤 caseGroupId 均被拒絕）
+        init_res = page.evaluate("""() => {
+            window.app.currentTcmCaseGroupId = undefined;
+            window.dispatchEvent(new MessageEvent('message', {
+                origin: 'https://evil.example.com',
+                data: { source: 'doctor-consultation', type: 'ANATOMY_INIT', payload: { caseGroupId: 'GRP-VALID-01' } }
+            }));
+            const afterEvilOrigin = window.app.currentTcmCaseGroupId;
+
+            window.dispatchEvent(new MessageEvent('message', {
+                origin: window.location.origin,
+                data: { source: 'doctor-consultation', type: 'ANATOMY_INIT', payload: { caseGroupId: 'A'.repeat(65) } }
+            }));
+            const afterTooLong = window.app.currentTcmCaseGroupId;
+
+            window.dispatchEvent(new MessageEvent('message', {
+                origin: window.location.origin,
+                data: { source: 'doctor-consultation', type: 'ANATOMY_INIT', payload: { caseGroupId: '<b>bad</b>' } }
+            }));
+            const afterHtml = window.app.currentTcmCaseGroupId;
+
+            return { afterEvilOrigin, afterTooLong, afterHtml };
+        }""")
+        assert init_res["afterEvilOrigin"] is None, "非法 origin 必須被拒絕"
+        assert init_res["afterTooLong"] is None, "65 字元 caseGroupId 必須被拒絕"
+        assert init_res["afterHtml"] is None, "含 HTML 標籤 caseGroupId 必須被拒絕"
     finally:
         context.close()
 
