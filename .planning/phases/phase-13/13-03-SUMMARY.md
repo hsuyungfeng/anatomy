@@ -21,5 +21,4 @@
 - `git diff` 新增行無 `console.log`。
 
 ## 第二道閘門紀錄（13-04 動工前必備）
-- **狀態**：⏸️ **暫停於 13-03 完成**，尚未動工 `13-04`。
-- 待使用者／診所端最終確認衛教文案、免責文字與 Doctor Toolbox API（`ANATOMY_INIT` / `ANATOMY_SAVE`）串接細節後，方可派發 `13-04`。
+- **狀態**：✅ **已於 2026-12-02 獲使用者「確認放行」**（核可中性衛教用語、免責聲明、Zero-PHI PNG 與 Doctor Toolbox API `ANATOMY_INIT`/`ANATOMY_SAVE` 串接規格），已放行派發 `13-04`。

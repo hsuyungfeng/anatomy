@@ -243,3 +243,21 @@
 - [x] 12-01-PLAN.md — 臉部雙子分頁端到端測試（TDD 紅燈，FACE-01～05）
 - [x] 12-02-PLAN.md — 子分頁 1：醫美微整（預設雙側鏡像、多部位批次回填、Totalizer）
 - [x] 12-03-PLAN.md — 子分頁 2：外科／一般處置 10 大區、收尾與全套回歸驗證
+
+---
+
+## Phase 13: 高額自費中醫結構化病歷與健康藍圖系統（TCM System）
+
+**Goal:** 新增第五大系統「🌿 中醫系統（`system: 'tcm'`）」，整合四診視覺化（舌診互動分區＋IndexedDB 初複診照片對比、脈診三部九候能量柱＋ISO 23961-2／22894、聞問十問連鎖反應）、雙軌體質評估（王琦 CCMQ 9 體質雷達圖＋台灣 BCQ 3 軸）、陰陽平衡儀、五行生剋圖，以及去焦慮轉譯引擎與三段式自費健康藍圖報告（A4 列印／PDF ＋ LINE 單頁 PNG 圖卡 ＋ HL7 FHIR TWCM IG 匯出）。
+
+**OpenSpec Change ID:** `add-tcm-record-system`
+
+**Workflow:** Herdr Multi-Agent Orchestration — Planner (`agy` Gemini 4 Neon) → PlanChecker (`Claude`) → Executor (`agy` Gemini 3.8 Flash) → Tester (`Hermes`)
+
+**Status:** Planned（2026-12-02，待 PlanChecker Claude 審查核可）
+
+**Plans:** 4 plans（依序執行）
+- [ ] 13-01-PLAN.md — TDD 紅燈測試套件、三大結構化詞庫 JSON 與 RecordManager 擴充（TCM-01～06）
+- [ ] 13-02-PLAN.md — 舌診互動圖譜、IndexedDB 照片對比與脈診三部九候
+- [ ] 13-03-PLAN.md — 聞問連鎖反應、CCMQ 9 體質雷達、BCQ 3 軸、陰陽五行與主頁籤整合
+- [ ] 13-04-PLAN.md — 去焦慮轉譯引擎、三段式藍圖報告、FHIR／ClinicalBridge 與全套驗收
